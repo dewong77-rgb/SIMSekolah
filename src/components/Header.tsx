@@ -60,9 +60,11 @@ export default function Header() {
                   <ul className="submenu">
                     {m.anak.map((a) => (
                       <li key={a.to}>
-                        {a.luar
+                        {a.segera
+                          ? <span className="submenu-segera" aria-disabled="true">{a.label} <small>Segera</small></span>
+                          : a.luar
                           ? <a href={a.to} target="_blank" rel="noopener noreferrer">{a.label}</a>
-                          : <NavLink to={a.to}>{a.label}</NavLink>}
+                          : <NavLink to={a.to} end>{a.label}</NavLink>}
                       </li>
                     ))}
                   </ul>
