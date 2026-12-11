@@ -4,6 +4,7 @@ import { panggil, tgl } from '../../lib/rpc'
 import { supabase } from '../../lib/supabase'
 import { PERAN_TIM, STATUS_PROGRAM, TAHAP, hakSpmi, namaTahap, type Otomatis, type Ringkasan, type Siklus } from '../../lib/spmi'
 import type { KodeTab } from './SpmiBeranda'
+import VisualSpmi from './VisualSpmi'
 
 const rupiah = (n: number) => n.toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
 
@@ -92,6 +93,8 @@ export default function Dasbor({ izin, siklus, otomatis, pindah }: { izin: strin
           {TAHAP.map(([k, v]) => <span key={k} style={{ fontSize: '.75rem' }}>{v}</span>)}
         </div>
       </section>
+
+      <VisualSpmi izin={izin} siklus={siklus} otomatis={otomatis} pindah={pindah} />
 
       {saya && (
         <section className="kartu jarak">
