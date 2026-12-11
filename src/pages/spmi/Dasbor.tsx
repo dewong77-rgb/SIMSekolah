@@ -1,0 +1,98 @@
+// Paket F: dasbor Ketua SPMI. Tahap aktif, kesiapan per tahap, peringatan, dan laporan siklus yang bisa dicetak.
+import { useEffect, useState } from 'react'
+import { panggil } from '../../lib/rpc'
+import { TAHAP, namaTahap, type Otomatis, type Ringkasan, type Siklus } from '../../lib/spmi'
+import type { KodeTab } from './SpmiBeranda'
+
+const rupiah = (n: number) => n.toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
+
+export default function Dasbor({ siklus, otomatis, pindah }: { siklus: Siklus; otomatis: Otomatis[]; pindah: (t: KodeTab) => void }) {
+  const [r, setR] = useState<Ringkasan | null>(null)
+  const [galat, setGalat] = useState('')
+  useEffect(() => {
+    setR(null); setGalat('')
+    panggil<Ringkasan>('spmi_ringkasan', { p_siklus: siklus.id }).then(setR).catch((e) => setGalat((e as Error).message))
+  }, [siklus.id])
+
+  if (galat) return <p className="kartu galat" role="alert">{galat}</p>
+  if (!r) return <p className="catatan">Memuat ringkasan...</p>
+  const n = (k: string) => Number(r[k] ?? 0)
+
+  // Peringatan disusun per tahap supaya tidak tumpang tindih.
+  const peringatan: { tahap: string; teks: string; tab: KodeTab }[] = []
+  if (n('tim_pimpinan') === 0 || n('tim_pendidik') === 0 || n('tim_komite') === 0)
+    peringatan.push({ tahap: 'Tim', teks: 'Susunan tim belum memuat pimpinan, pendidik, dan komite sekaligus.', tab: 'siklus' })
+  if (n('target_angka') < n('indikator'))
+    peringatan.push({ tahap: 'Menetapkan', teks: `${n('indikator') - n('target_angka')} dari ${n('indikator')} indikator belum punya target angka.`, tab: 'standar' })
+  if (n('terisi') < n('indikator'))
+    peringatan.push({ tahap: 'Memetakan', teks: `${n('indikator') - n('terisi')} indikator belum diisi capaiannya.`, tab: 'capaian' })
+  if (n('masalah') === 0)
+    peringatan.push({ tahap: 'Memetakan', teks: 'Belum ada masalah prioritas yang dipetakan.', tab: 'program' })
+  if (n('masalah_tanpa_program') > 0)
+    peringatan.push({ tahap: 'Merencanakan', teks: `${n('masalah_tanpa_program')} masalah belum punya program perbaikan.`, tab: 'program' })
+  if (n('program_terlambat') > 0)
+    peringatan.push({ tahap: 'Melaksanakan', teks: `${n('program_terlambat')} program melewati jadwal selesai.`, tab: 'program' })
+  if (n('program') > 0 && n('program_dievaluasi') < n('program_selesai'))
+    peringatan.push({ tahap: 'Mengevaluasi', teks: `${n('program_selesai') - n('program_dievaluasi')} program selesai belum dievaluasi.`, tab: 'evaluasi' })
+  if (n('program_dievaluasi') > n('program_dikendalikan'))
+    peringatan.push({ tahap: 'Mengendalikan', teks: `${n('program_dievaluasi') - n('program_dikendalikan')} evaluasi belum punya keputusan tindak lanjut.`, tab: 'evaluasi' })
+
+  const kartu: [string, string, string, KodeTab][] = [
+    ['Indikator tercapai', `${n('tercapai')} / ${n('tercapai') + n('belum_tercapai')}`, `${n('terisi')} dari ${n('indikator')} indikator terisi`, 'capaian'],
+    ['Masalah prioritas', String(n('masalah')), `${n('masalah_tanpa_program')} belum punya program`, 'program'],
+    ['Program', String(n('program')), `${n('program_berjalan')} berjalan, ${n('program_selesai')} selesai`, 'program'],
+    ['Anggaran program', rupiah(n('anggaran')), `${n('bukti')} bukti pelaksanaan`, 'program'],
+    ['Tim', String(n('tim')), `${n('tim_komite')} dari unsur komite`, 'siklus'],
+    ['Rapor Pendidikan', r.rapor_tahun ? String(r.rapor_tahun) : '-', `${n('rapor_kurang')} indikator kategori kurang`, 'rapor'],
+  ]
+  const urut = TAHAP.findIndex((t) => t[0] === siklus.tahap)
+  const merah = otomatis.filter((o) => o.nilai !== null && o.satuan === '%' && o.nilai < 50 && o.kode !== 'SKL.pelanggaran')
+
+  return (
+    <>
+      <section className="kartu">
+        <small>Siklus {siklus.tahun_ajaran}</small>
+        <h3 style={{ margin: '2px 0 10px' }}>Tahap aktif: {namaTahap(siklus.tahap)}</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }} aria-label="Kemajuan tahap">
+          {TAHAP.map(([k, v], i) => (
+            <div key={k} title={v} style={{ height: 8, borderRadius: 4, background: siklus.tahap === 'selesai' || i < urut ? 'var(--warna-utama)' : i === urut ? 'var(--warna-aksen)' : 'var(--garis)' }} />
+          ))}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }} className="catatan">
+          {TAHAP.map(([k, v]) => <span key={k} style={{ fontSize: '.75rem' }}>{v}</span>)}
+        </div>
+      </section>
+
+      <div className="grid grid-3 jarak">
+        {kartu.map(([j, v, ket, t]) => (
+          <button key={j} className="kartu" style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => pindah(t)}>
+            <small>{j}</small>
+            <h3 style={{ margin: '2px 0' }}>{v}</h3>
+            <span className="catatan">{ket}</span>
+          </button>
+        ))}
+      </div>
+
+      <section className="kartu jarak">
+        <h3 style={{ marginTop: 0 }}>Yang perlu ditangani</h3>
+        {peringatan.length === 0 ? <p className="catatan sukses">Tidak ada yang tertunda.</p> : (
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {peringatan.map((p, i) => <li key={i}><b>{p.tahap}:</b> {p.teks} <button className="tombol" style={{ padding: '2px 8px' }} onClick={() => pindah(p.tab)}>Buka</button></li>)}
+          </ul>
+        )}
+      </section>
+
+      {merah.length > 0 && (
+        <section className="kartu jarak">
+          <h3 style={{ marginTop: 0 }}>Sinyal dari data SIMSekolah</h3>
+          <p className="catatan">Ukuran otomatis di bawah 50%. Bisa menandakan masalah mutu, atau data yang belum diisi di modul terkait.</p>
+          <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+            {merah.map((o) => <li key={o.kode}>{o.nama}: <b>{o.nilai}%</b> <span className="catatan">({o.dasar})</span></li>)}
+          </ul>
+        </section>
+      )}
+
+      <div className="aksi"><button className="tombol" onClick={() => window.print()}>Cetak ringkasan</button></div>
+    </>
+  )
+}

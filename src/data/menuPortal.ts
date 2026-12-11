@@ -157,7 +157,7 @@ const pengaturanUmum: ItemPortal[] = [
   { to: '/portal/profil-sekolah', label: 'Profil sekolah', ikon: 'sekolah', ket: 'Alamat, koordinat, kontak, media sosial, visi dan misi' },
   { to: '/portal/kalender', label: 'Kalender sekolah', ikon: 'kalender', ket: 'Kalender pendidikan, kegiatan, libur, dan ujian' },
   { to: '/portal/jam-pelajaran', label: 'Jam pelajaran', ikon: 'kalender', ket: 'Jam masuk, jam pelajaran, dan istirahat' },
-  { to: '/portal/spmi', label: 'Penjaminan mutu (SPMI)', ikon: 'centang', ket: 'Standar mutu, indikator, dan dokumen satuan penjamin mutu internal' },
+  { to: '/portal/spmi', label: 'Penjaminan mutu (SPMI)', ikon: 'centang', ket: 'Siklus mutu enam tahap: standar, capaian, Rapor Pendidikan, program perbaikan, evaluasi' },
 ]
 const pengaturanKurikulum: ItemPortal[] = [
   { to: '/portal/kurikulum/struktur', label: 'Struktur kurikulum', ikon: 'buku', ket: 'Durasi jam pelajaran, daftar mapel, dan jam per minggu per tingkat dan program' },
