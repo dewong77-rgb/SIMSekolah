@@ -2,7 +2,7 @@
 // tautan bukti, dan pengisian dari hitungan otomatis SIMSekolah.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { angka, hakSpmi, kosong, statusCapaian, tautanSah, type Capaian, type Indikator, type Otomatis, type Siklus, type Standar } from '../../lib/spmi'
+import { angka, hakSpmi, kategoriCapaian, kosong, persenCapaian, statusCapaian, tautanSah, type Capaian, type Indikator, type Otomatis, type Siklus, type Standar } from '../../lib/spmi'
 
 type Form = { indikator: Indikator; nilai_awal: string; nilai_akhir: string; keterangan_awal: string; keterangan_akhir: string; bukti_tautan: string; catatan: string }
 
@@ -104,7 +104,7 @@ export default function CapaianIndikator({ izin, siklus, otomatis }: { izin: str
         {hak.penuh && <button className="tombol" disabled={sibuk} onClick={() => isiOtomatis('nilai_awal')}>Isi capaian awal dari data</button>}
         {hak.penuh && <button className="tombol" disabled={sibuk} onClick={() => isiOtomatis('nilai_akhir')}>Isi capaian akhir dari data</button>}
       </div>
-      <p className="catatan jarak">Capaian awal dipakai pada tahap memetakan. Capaian akhir dipakai pada tahap mengevaluasi. Status dinilai dari capaian akhir, atau capaian awal bila akhir belum ada.</p>
+      <p className="catatan jarak">Capaian awal dipakai pada tahap memetakan. Capaian akhir dipakai pada tahap mengevaluasi. Status dinilai dari capaian akhir, atau capaian awal bila akhir belum ada. Capaian = realisasi dibagi target x 100%: 90–100% sangat baik, 80–89% baik, 70–79% cukup, di bawah 70% perlu tindakan korektif prioritas.</p>
 
       {form && (
         <form className="form kartu jarak" onSubmit={simpan} style={{ display: 'grid', gap: 10, maxWidth: 720 }}>
@@ -140,7 +140,7 @@ export default function CapaianIndikator({ izin, siklus, otomatis }: { izin: str
             <h3 style={{ marginTop: 0 }}><span className="lencana">{s.kode}</span> {s.nama}</h3>
             <div style={{ overflowX: 'auto' }}>
               <table className="tabel">
-                <thead><tr><th>Indikator</th><th>Target</th><th>Awal</th><th>Akhir</th><th>Status</th><th>Bukti</th><th /></tr></thead>
+                <thead><tr><th>Indikator</th><th>Target</th><th>Awal</th><th>Akhir</th><th>Capaian</th><th>Status</th><th>Bukti</th><th /></tr></thead>
                 <tbody>
                   {ind.map((x) => {
                     const c = cap(x.id); const st = statusCapaian(c?.nilai_akhir ?? c?.nilai_awal ?? null, x.target_angka, x.arah)
@@ -150,6 +150,7 @@ export default function CapaianIndikator({ izin, siklus, otomatis }: { izin: str
                         <td>{x.target_angka ?? x.target ?? '-'} {x.satuan ?? ''}</td>
                         <td>{c?.nilai_awal ?? (c?.keterangan_awal ? '✎' : '-')}</td>
                         <td>{c?.nilai_akhir ?? (c?.keterangan_akhir ? '✎' : '-')}</td>
+                        <td>{(() => { const p = persenCapaian(c?.nilai_akhir ?? c?.nilai_awal ?? null, x.target_angka, x.arah); const k = kategoriCapaian(p); return k ? <span className={k.kelas} title={k.saran}>{p}% · {k.nama}</span> : '-' })()}</td>
                         <td>{st === 'tercapai' ? <span className="catatan sukses">Tercapai</span> : st === 'belum' ? <span className="catatan galat">Belum</span> : <span className="catatan">-</span>}</td>
                         <td>{c?.bukti_tautan ? <a href={c.bukti_tautan} target="_blank" rel="noreferrer noopener">Buka</a> : '-'}</td>
                         <td>{hak.milik(s.pj_ptk_id) && <button className="tombol" onClick={() => buka(x)}>Isi</button>}</td>

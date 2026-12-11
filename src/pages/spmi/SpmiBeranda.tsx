@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import Halaman from '../../components/Halaman'
 import { supabase } from '../../lib/supabase'
 import { panggil } from '../../lib/rpc'
-import { namaTahap, type Otomatis, type Siklus } from '../../lib/spmi'
+import { KOLOM_SIKLUS, namaTahap, type Otomatis, type Siklus } from '../../lib/spmi'
 import GerbangSpmi from './GerbangSpmi'
 import StandarDokumen from './StandarDokumen'
 import SiklusTim from './SiklusTim'
@@ -39,7 +39,7 @@ function Isi({ izin }: { izin: string[] }) {
   const [galat, setGalat] = useState('')
 
   const bacaSiklus = useCallback(async (pilih?: string) => {
-    const r = await supabase.from('spmi_siklus').select('id,tahun_ajaran,tahap,mulai,selesai,sk_nomor,sk_tautan,catatan').order('tahun_ajaran', { ascending: false })
+    const r = await supabase.from('spmi_siklus').select(KOLOM_SIKLUS).order('tahun_ajaran', { ascending: false })
     if (r.error) return setGalat(r.error.message)
     const d = (r.data ?? []) as Siklus[]
     setSiklus(d)
@@ -69,7 +69,7 @@ function Isi({ izin }: { izin: string[] }) {
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Siklus
           <select value={siklusId} onChange={(e) => setSiklusId(e.target.value)} disabled={siklus.length === 0}>
             {siklus.length === 0 && <option value="">Belum ada</option>}
-            {siklus.map((s) => <option key={s.id} value={s.id}>{s.tahun_ajaran} ({namaTahap(s.tahap)})</option>)}
+            {siklus.map((s) => <option key={s.id} value={s.id}>{s.tahun_ajaran}{s.fokus ? `: ${s.fokus}` : ''} ({namaTahap(s.tahap)})</option>)}
           </select>
         </label>
         {bolehKelola && siklus.length === 0 && <button className="tombol tombol-isi" onClick={() => bukaSiklus()}>Buka siklus tahun ajaran ini</button>}

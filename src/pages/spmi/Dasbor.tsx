@@ -81,7 +81,7 @@ export default function Dasbor({ izin, siklus, otomatis, pindah }: { izin: strin
   return (
     <>
       <section className="kartu">
-        <small>Siklus {siklus.tahun_ajaran}</small>
+        <small>Siklus {siklus.tahun_ajaran}{siklus.fokus ? ` · Fokus: ${siklus.fokus}` : ''}</small>
         <h3 style={{ margin: '2px 0 10px' }}>Tahap aktif: {namaTahap(siklus.tahap)}</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }} aria-label="Kemajuan tahap">
           {TAHAP.map(([k, v], i) => (

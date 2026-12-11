@@ -42,6 +42,7 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
     setSibuk(true)
     const r = await supabase.from('spmi_siklus').update({
       mulai: formS.mulai || null, selesai: formS.selesai || null, sk_nomor: kosong(formS.sk_nomor), sk_tautan: kosong(formS.sk_tautan), catatan: kosong(formS.catatan),
+      fokus: kosong(formS.fokus), tujuan: kosong(formS.tujuan), swot_kekuatan: kosong(formS.swot_kekuatan), swot_kelemahan: kosong(formS.swot_kelemahan), swot_peluang: kosong(formS.swot_peluang), swot_ancaman: kosong(formS.swot_ancaman),
     }).eq('id', siklus.id)
     setSibuk(false)
     if (r.error) return setGalat(r.error.message.includes('check') ? 'Tanggal selesai tidak boleh sebelum tanggal mulai.' : r.error.message)
@@ -110,10 +111,22 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
         </div>
         {!formS && (
           <dl className="catatan" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 12px', margin: '10px 0 0' }}>
+            <dt>Fokus</dt><dd style={{ margin: 0 }}><b>{siklus.fokus ?? '-'}</b></dd>
             <dt>Periode</dt><dd style={{ margin: 0 }}>{siklus.mulai ?? '-'} sampai {siklus.selesai ?? '-'}</dd>
             <dt>SK tim</dt><dd style={{ margin: 0 }}>{siklus.sk_nomor ?? '-'} {siklus.sk_tautan && <a href={siklus.sk_tautan} target="_blank" rel="noreferrer noopener">Buka</a>}</dd>
             <dt>Catatan</dt><dd style={{ margin: 0 }}>{siklus.catatan ?? '-'}</dd>
           </dl>
+        )}
+        {!formS && siklus.tujuan && <><h4>Tujuan</h4><p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{siklus.tujuan}</p></>}
+        {!formS && (siklus.swot_kekuatan || siklus.swot_kelemahan || siklus.swot_peluang || siklus.swot_ancaman) && (
+          <>
+            <h4>Analisis SWOT</h4>
+            <div className="grid grid-2">
+              {([['Kekuatan', siklus.swot_kekuatan], ['Kelemahan', siklus.swot_kelemahan], ['Peluang', siklus.swot_peluang], ['Ancaman', siklus.swot_ancaman]] as const).map(([j, v]) => (
+                <div key={j} style={{ border: '1px solid var(--garis)', borderRadius: 8, padding: 10 }}><b>{j}</b><p className="catatan" style={{ marginTop: 4 }}>{v ?? '-'}</p></div>
+              ))}
+            </div>
+          </>
         )}
         {formS && (
           <form className="form" onSubmit={simpanS} style={{ display: 'grid', gap: 10, maxWidth: 720, marginTop: 10 }}>
@@ -124,6 +137,14 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
             <div className="grid grid-2">
               <label>Nomor SK tim<input value={formS.sk_nomor ?? ''} onChange={(e) => setFormS((x) => ({ ...x, sk_nomor: e.target.value }))} /></label>
               <label>Tautan SK<input type="url" value={formS.sk_tautan ?? ''} onChange={(e) => setFormS((x) => ({ ...x, sk_tautan: e.target.value }))} placeholder="https://drive.google.com/..." /></label>
+            </div>
+            <label>Fokus siklus<input value={formS.fokus ?? ''} onChange={(e) => setFormS((x) => ({ ...x, fokus: e.target.value }))} placeholder="Contoh: Pengembangan Teaching Factory (TeFa)" /></label>
+            <label>Tujuan<textarea rows={4} value={formS.tujuan ?? ''} onChange={(e) => setFormS((x) => ({ ...x, tujuan: e.target.value }))} /></label>
+            <div className="grid grid-2">
+              <label>Kekuatan<textarea rows={2} value={formS.swot_kekuatan ?? ''} onChange={(e) => setFormS((x) => ({ ...x, swot_kekuatan: e.target.value }))} /></label>
+              <label>Kelemahan<textarea rows={2} value={formS.swot_kelemahan ?? ''} onChange={(e) => setFormS((x) => ({ ...x, swot_kelemahan: e.target.value }))} /></label>
+              <label>Peluang<textarea rows={2} value={formS.swot_peluang ?? ''} onChange={(e) => setFormS((x) => ({ ...x, swot_peluang: e.target.value }))} /></label>
+              <label>Ancaman<textarea rows={2} value={formS.swot_ancaman ?? ''} onChange={(e) => setFormS((x) => ({ ...x, swot_ancaman: e.target.value }))} /></label>
             </div>
             <label>Catatan<textarea rows={2} value={formS.catatan ?? ''} onChange={(e) => setFormS((x) => ({ ...x, catatan: e.target.value }))} /></label>
             <div className="aksi" style={{ marginTop: 0 }}>

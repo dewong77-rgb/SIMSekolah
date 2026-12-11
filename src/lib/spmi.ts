@@ -82,6 +82,7 @@ export const SARAN_RAPOR = [
 export type Siklus = {
   id: string; tahun_ajaran: string; tahap: KodeTahap; mulai: string | null; selesai: string | null
   sk_nomor: string | null; sk_tautan: string | null; catatan: string | null
+  fokus: string | null; tujuan: string | null; swot_kekuatan: string | null; swot_kelemahan: string | null; swot_peluang: string | null; swot_ancaman: string | null
 }
 export type AnggotaTim = { id: string; siklus_id: string; ptk_id: string | null; nama: string; unsur: string; peran: string; kelompok: string | null; jabatan_sekolah: string | null; urutan: number }
 export type Capaian = {
@@ -96,11 +97,13 @@ export type Rapor = {
 export type Masalah = {
   id: string; siklus_id: string; indikator_id: string | null; rapor_id: string | null; judul: string
   kesenjangan: string | null; akar_masalah: string | null; prioritas: number
+  dampak: string | null; strategi: string | null; terverifikasi: boolean
 }
 export type Program = {
   id: string; siklus_id: string; masalah_id: string | null; nama: string; tujuan: string | null; kegiatan: string | null
   pj_ptk_id: string | null; pj_nama: string | null; mulai: string | null; selesai: string | null; anggaran: number | null
   sumber_dana: string | null; indikator_keberhasilan: string | null; progres: number; status: string
+  tahap: string; tw_mulai: number | null; tw_selesai: number | null; target_output: string | null; urutan: number
 }
 export type Bukti = { id: string; program_id: string; tanggal: string; uraian: string; tautan: string | null }
 export type Evaluasi = {
@@ -121,4 +124,26 @@ export const tautanSah = (s: string | null | undefined) => !s?.trim() || /^https
 export function statusCapaian(nilai: number | null, target: number | null, arah: string): 'tercapai' | 'belum' | null {
   if (nilai === null || target === null) return null
   return (arah === 'turun' ? nilai <= target : nilai >= target) ? 'tercapai' : 'belum'
+}
+
+export const KOLOM_SIKLUS = 'id,tahun_ajaran,tahap,mulai,selesai,sk_nomor,sk_tautan,catatan,fokus,tujuan,swot_kekuatan,swot_kelemahan,swot_peluang,swot_ancaman'
+export const KOLOM_PROGRAM = 'id,siklus_id,masalah_id,nama,tujuan,kegiatan,pj_ptk_id,pj_nama,mulai,selesai,anggaran,sumber_dana,indikator_keberhasilan,progres,status,tahap,tw_mulai,tw_selesai,target_output,urutan'
+export const KOLOM_MASALAH = 'id,siklus_id,indikator_id,rapor_id,judul,kesenjangan,akar_masalah,prioritas,dampak,strategi,terverifikasi'
+export const TRIWULAN = ['I', 'II', 'III', 'IV'] as const
+export const teksTw = (a: number | null, b: number | null) =>
+  !a ? '-' : !b || a === b ? `TW ${TRIWULAN[a - 1]}` : `TW ${TRIWULAN[a - 1]}–${TRIWULAN[b - 1]}`
+
+/** Persentase capaian terhadap target (realisasi/target x 100) dan kategorinya, sesuai program siklus sekolah. */
+export function persenCapaian(nilai: number | null, target: number | null, arah: string): number | null {
+  if (nilai === null || target === null) return null
+  if (arah === 'turun') return nilai <= 0 ? 100 : Math.min(100, Math.round((target / nilai) * 1000) / 10)
+  if (target === 0) return 100
+  return Math.round((nilai / target) * 1000) / 10
+}
+export function kategoriCapaian(persen: number | null): { nama: string; saran: string; kelas: string } | null {
+  if (persen === null) return null
+  if (persen >= 90) return { nama: 'Sangat baik', saran: 'Dipertahankan dan dikembangkan', kelas: 'catatan sukses' }
+  if (persen >= 80) return { nama: 'Baik', saran: 'Peningkatan pada aspek tertentu', kelas: 'catatan sukses' }
+  if (persen >= 70) return { nama: 'Cukup', saran: 'Memerlukan perbaikan', kelas: 'catatan' }
+  return { nama: 'Perlu perbaikan', saran: 'Perlu tindakan korektif prioritas', kelas: 'catatan galat' }
 }

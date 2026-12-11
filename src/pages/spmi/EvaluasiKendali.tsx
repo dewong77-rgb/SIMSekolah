@@ -2,7 +2,7 @@
 // (keputusan korektif, preventif, atau pemeliharaan yang dibawa ke siklus berikut).
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { KEPUTUSAN, KETERCAPAIAN, STATUS_PROGRAM, hakSpmi, kosong, type Evaluasi, type Masalah, type Program, type Siklus } from '../../lib/spmi'
+import { KEPUTUSAN, KETERCAPAIAN, KOLOM_MASALAH, KOLOM_PROGRAM, STATUS_PROGRAM, hakSpmi, kosong, namaTahap, type Evaluasi, type Masalah, type Program, type Siklus } from '../../lib/spmi'
 
 const label = (daftar: readonly (readonly string[])[], k: string | null) => (k ? daftar.find((d) => d[0] === k)?.[1] ?? k : '-')
 
@@ -18,8 +18,8 @@ export default function EvaluasiKendali({ izin, siklus }: { izin: string[]; sikl
 
   const baca = useCallback(async () => {
     const [p, m] = await Promise.all([
-      supabase.from('spmi_program').select('id,siklus_id,masalah_id,nama,tujuan,kegiatan,pj_ptk_id,pj_nama,mulai,selesai,anggaran,sumber_dana,indikator_keberhasilan,progres,status').eq('siklus_id', siklus.id).neq('status', 'batal').order('dibuat_pada'),
-      supabase.from('spmi_masalah').select('id,siklus_id,indikator_id,rapor_id,judul,kesenjangan,akar_masalah,prioritas').eq('siklus_id', siklus.id),
+      supabase.from('spmi_program').select(KOLOM_PROGRAM).eq('siklus_id', siklus.id).neq('status', 'batal').order('urutan').order('dibuat_pada'),
+      supabase.from('spmi_masalah').select(KOLOM_MASALAH).eq('siklus_id', siklus.id),
     ])
     if (p.error || m.error) return setGalat((p.error ?? m.error)!.message)
     const prog = (p.data ?? []) as Program[]
@@ -100,15 +100,15 @@ export default function EvaluasiKendali({ izin, siklus }: { izin: string[]; sikl
 
       <div style={{ overflowX: 'auto', marginTop: 12 }}>
         <table className="tabel">
-          <thead><tr><th>Program</th><th>Status</th><th>Progres</th><th>Ketercapaian</th><th>Keputusan</th><th /></tr></thead>
+          <thead><tr><th>Program</th><th>Tahap</th><th>Status</th><th>Progres</th><th>Ketercapaian</th><th>Keputusan</th><th /></tr></thead>
           <tbody>
-            {program.length === 0 && <tr><td colSpan={6} className="catatan">Belum ada program pada siklus ini.</td></tr>}
+            {program.length === 0 && <tr><td colSpan={7} className="catatan">Belum ada program pada siklus ini.</td></tr>}
             {program.map((p) => {
               const ev = evaluasi.find((e) => e.program_id === p.id)
               return (
                 <tr key={p.id}>
                   <td>{p.nama}<br /><span className="catatan">{masalah.find((m) => m.id === p.masalah_id)?.judul ?? ''}</span></td>
-                  <td>{label(STATUS_PROGRAM, p.status)}</td>
+                  <td>{namaTahap(p.tahap)}</td><td>{label(STATUS_PROGRAM, p.status)}</td>
                   <td>{p.progres}%</td>
                   <td>{label(KETERCAPAIAN, ev?.ketercapaian ?? null)}</td>
                   <td>{label(KEPUTUSAN, ev?.keputusan ?? null)}</td>
