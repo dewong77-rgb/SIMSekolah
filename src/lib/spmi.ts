@@ -16,7 +16,8 @@ export function useIzinSpmi() {
 
 export const JENIS_DOKUMEN = [
   ['kebijakan', 'Kebijakan mutu'], ['manual', 'Manual mutu'], ['standar', 'Dokumen standar'],
-  ['formulir', 'Formulir'], ['laporan', 'Laporan'], ['lainnya', 'Lainnya'],
+  ['formulir', 'Formulir'], ['laporan', 'Laporan'], ['sk', 'Surat keputusan'], ['rencana', 'Rencana kerja'],
+  ['instrumen', 'Instrumen monev'], ['berita_acara', 'Berita acara'], ['lainnya', 'Lainnya'],
 ] as const
 
 export type Standar = {
@@ -29,7 +30,12 @@ export type Indikator = {
 }
 export type DokumenSpmi = {
   id: string; jenis: string; judul: string; nomor: string | null; tahun: number | null; tautan: string | null; catatan: string | null; diarsipkan: boolean
+  siklus_id: string | null; program_id: string | null; tahap: string | null; pj_ptk_id: string | null
+  status: 'belum' | 'draf' | 'final'; isi: string | null; berkas_id: string | null; berkas_nama: string | null; templat: string | null; tw: number | null; urutan: number
+  diubah_pada: string
 }
+export const KOLOM_DOKUMEN = 'id,jenis,judul,nomor,tahun,tautan,catatan,diarsipkan,siklus_id,program_id,tahap,pj_ptk_id,status,berkas_id,berkas_nama,templat,tw,urutan,diubah_pada'
+export const STATUS_DOKUMEN = [['belum', 'Belum ada'], ['draf', 'Draf'], ['final', 'Final']] as const
 
 // Siklus SPMI menurut Permendikdasmen 21/2026: enam tahap, paling sedikit sekali setahun.
 export const TAHAP = [

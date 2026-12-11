@@ -19,7 +19,7 @@ export type IsiDraf = {
   lampiran?: LampiranWali | LampiranTugas
 }
 
-const KOP = [
+export const KOP = [
   'PEMERINTAH PROVINSI JAWA BARAT', 'SMK NEGERI 1 GUNUNG SINDUR',
   'Jln. SMPN 3 Gunungsindur, Gunungsindur, Kabupaten Bogor, Jawa Barat 16340',
   'Telepon/Whatsapp. 0821 2111 1252', 'Laman http://smkn1gunungsindur.sch.id, Pos-el info@smkn1gunungsindur.sch.id',

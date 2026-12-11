@@ -14,6 +14,7 @@ import RaporPendidikan from './RaporPendidikan'
 import MasalahProgram from './MasalahProgram'
 import EvaluasiKendali from './EvaluasiKendali'
 import Dasbor from './Dasbor'
+import DokumenMutu from './DokumenMutu'
 
 const TAB = [
   ['dasbor', 'Dasbor'],
@@ -94,7 +95,7 @@ function Isi({ izin }: { izin: string[] }) {
             {tab === 'rapor' && <RaporPendidikan izin={izin} />}
             {tab === 'program' && aktif && <MasalahProgram izin={izin} siklus={aktif} />}
             {tab === 'evaluasi' && aktif && <EvaluasiKendali izin={izin} siklus={aktif} />}
-            {tab === 'dokumen' && <StandarDokumen izin={izin} bagian="dokumen" otomatis={otomatis} />}
+            {tab === 'dokumen' && <DokumenMutu key={aktif?.id ?? 'induk'} izin={izin} siklus={aktif} />}
           </>
         )}
       </div>
