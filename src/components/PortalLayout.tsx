@@ -276,6 +276,7 @@ export default function PortalLayout() {
               {punyaMenu && (
                 <Lonceng
                   guru={profil?.peran === 'guru'}
+                  ptk={!!profil?.ptk_id}
                   tindakan={[
                     { label: 'ajuan menunggu persetujuan', to: '/portal/ajuan-masuk', n: nAjuan },
                     { label: 'surat menunggu disposisi', to: '/portal/disposisi', n: nDisposisi },

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Ikon from './Ikon'
 import { panggil, tglJam } from '../lib/rpc'
+import { jam } from '../lib/tamu'
+import { aktifkanPush, matikanPush, statusPush, type StatusPush } from '../lib/push'
 import { labelPengingat, tujuan, usePengingat, type Butir } from '../pages/LmsPengingat'
 
 // Lonceng notifikasi di pojok kanan atas portal. Menggabungkan pesan dari kurikulum, hal yang menunggu tindakan, dan pengingat LMS.
@@ -9,14 +11,22 @@ import { labelPengingat, tujuan, usePengingat, type Butir } from '../pages/LmsPe
 
 export type Tindakan = { label: string; to: string; n: number }
 type Pesan = { id: string; dari: string; pesan: string; waktu: string }
+type TamuSaya = { id: string; nama: string; asal: string; jumlah: number; keperluan: string | null; jam_datang: string }
 
 const kunciButir = (b: Butir) => `${b.jenis}:${b.kelas_id}:${b.pertemuan_id ?? ''}:${b.tugas_id ?? ''}:${b.asesmen_id ?? ''}`
 const MAKS_TAMPIL = 15
 
-export default function Lonceng({ tindakan, guru }: { tindakan: Tindakan[]; guru: boolean }) {
+export default function Lonceng({ tindakan, guru, ptk = false }: { tindakan: Tindakan[]; guru: boolean; ptk?: boolean }) {
   const [buka, setBuka] = useState(false)
   const [dibaca, setDibaca] = useState<Set<string>>(new Set())
   const [pesan, setPesan] = useState<Pesan[]>([])
+  const [tamu, setTamu] = useState<TamuSaya[]>([])
+  const [push, setPush] = useState<StatusPush | null>(null)
+  useEffect(() => { if (ptk && buka && push === null) statusPush().then(setPush).catch(() => setPush('tidak_didukung')) }, [ptk, buka, push])
+  async function ubahPush() {
+    setGalat('')
+    try { setPush(push === 'aktif' ? await matikanPush() : await aktifkanPush()) } catch (e) { setGalat((e as Error).message) }
+  }
   const [galat, setGalat] = useState('')
   const kotak = useRef<HTMLDivElement>(null)
   const pengingat = usePengingat()
@@ -31,6 +41,19 @@ export default function Lonceng({ tindakan, guru }: { tindakan: Tindakan[]; guru
     const t = window.setInterval(() => { if (document.visibilityState === 'visible') void muat() }, 60_000)
     return () => window.clearInterval(t)
   }, [guru])
+  // Tamu yang datang untuk guru atau staf ini (dipilih di buku tamu). Dicek tiap menit selama tab terlihat.
+  useEffect(() => {
+    if (!ptk) return
+    const muat = () => panggil<TamuSaya[]>('tamu_untuk_saya').then(setTamu).catch(() => undefined)
+    void muat()
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void muat() }, 60_000)
+    return () => window.clearInterval(t)
+  }, [ptk])
+  async function ditemui(id: string) {
+    setTamu((d) => d.filter((x) => x.id !== id))
+    try { await panggil('tamu_ditemui', { p_id: id }) } catch (e) { setGalat((e as Error).message) }
+  }
+
   useEffect(() => {
     if (!buka) return
     const luar = (e: MouseEvent) => { if (!kotak.current?.contains(e.target as Node)) setBuka(false) }
@@ -42,7 +65,7 @@ export default function Lonceng({ tindakan, guru }: { tindakan: Tindakan[]; guru
 
   const butir = useMemo(() => (pengingat?.butir ?? []).filter((b) => !dibaca.has(kunciButir(b))), [pengingat, dibaca])
   const nTindakan = tindakan.reduce((j, t) => j + t.n, 0)
-  const total = pesan.length + nTindakan + butir.length
+  const total = tamu.length + pesan.length + nTindakan + butir.length
 
   const tandaiPengingat = useCallback(async (daftar: Butir[]) => {
     const k = daftar.map(kunciButir)
@@ -72,9 +95,25 @@ export default function Lonceng({ tindakan, guru }: { tindakan: Tindakan[]; guru
             <strong>Notifikasi</strong>
             {bisaDitandai && <button type="button" className="lonceng-aksi" onClick={() => void tandaiSemua()}><Ikon nama="centang" ukuran={14} /> Tandai semua dibaca</button>}
           </div>
+          {ptk && push && push !== 'tidak_didukung' && (
+            <p className="lonceng-kosong" style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+              <span>{push === 'aktif' ? 'Notifikasi tamu ke HP ini menyala.' : push === 'ditolak' ? 'Notifikasi diblokir di pengaturan peramban.' : 'Dapat kabar di HP saat ada tamu untuk Anda.'}</span>
+              {push !== 'ditolak' && <button type="button" className="lonceng-aksi" onClick={() => void ubahPush()}>{push === 'aktif' ? 'Matikan' : 'Nyalakan'}</button>}
+            </p>
+          )}
           {galat && <p className="catatan galat" role="alert">Galat: {galat}</p>}
           {total === 0 && <p className="lonceng-kosong">Tidak ada notifikasi baru.</p>}
           <ul className="lonceng-daftar">
+            {tamu.map((t) => (
+              <li key={t.id} className="lonceng-item tingkat-segera">
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <span className="lencana">Tamu untuk Anda</span>
+                  <strong>{t.nama}{t.jumlah > 1 ? ` (${t.jumlah} orang)` : ''}, {t.asal}</strong>
+                  <small>Datang {jam(t.jam_datang)}{t.keperluan ? `, ${t.keperluan}` : ''}</small>
+                </div>
+                <button type="button" className="lonceng-aksi" onClick={() => void ditemui(t.id)}><Ikon nama="centang" ukuran={14} /> Sudah ditemui</button>
+              </li>
+            ))}
             {pesan.map((p) => (
               <li key={p.id} className="lonceng-item tingkat-lewat">
                 <Link to="/portal/lms" onClick={() => setBuka(false)}><span className="lencana">Kurikulum</span><strong>{p.pesan}</strong><small>{p.dari}, {tglJam(p.waktu)}</small></Link>

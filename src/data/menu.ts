@@ -54,6 +54,7 @@ export const menuUtama: ItemMenu[] = [
     label: 'Informasi',
     anak: [
       { label: 'Berita', to: '/berita' },
+      { label: 'Buku Tamu', to: '/buku-tamu' },
       { label: 'Kontak', to: '/kontak' },
     ],
   },
