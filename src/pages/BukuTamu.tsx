@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Halaman from '../components/Halaman'
 import { panggil } from '../lib/rpc'
 import { AmbilFoto, KolomBertemu } from '../components/TamuIsian'
+import { kabariTujuan } from '../lib/push'
 import {
   bacaKunjunganSaya, cocokPtk, jam, kategoriTamu, simpanKunjunganSaya, tanggalJakarta, tujuanTamu, unggahFotoTamu,
   type HasilSimpan, type KunjunganSaya, type PtkTujuan,
@@ -60,7 +61,7 @@ export default function BukuTamu() {
         const baru = [...saya, { id: r.id, token: r.token, nama: r.nama, tanggal: tanggalJakarta(), jam: new Date().toISOString() }]
         setSaya(baru); simpanKunjunganSaya(baru)
       }
-      if (dipilih) catatan += `${dipilih.nama} sudah diberi tahu lewat portal sekolah. `
+      if (dipilih && r.id) { kabariTujuan(r.id); catatan += `${dipilih.nama} sudah diberi tahu. ` }
       setFoto(null)
       setSelesai({ nama: r.nama, catatan })
     } catch (er) { setGalat((er as Error).message) }

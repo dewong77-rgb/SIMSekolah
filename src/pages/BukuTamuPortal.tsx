@@ -4,6 +4,7 @@ import Halaman from '../components/Halaman'
 import Pager from '../components/Pager'
 import { panggil, tgl } from '../lib/rpc'
 import { AmbilFoto, KolomBertemu } from '../components/TamuIsian'
+import { kabariTujuan } from '../lib/push'
 import { useAuth } from '../auth/AuthContext'
 import { bersihkanFotoLama, cocokPtk, jam, kategoriTamu, tujuanTamu, unggahFotoTamu, urlFotoTamu, type HasilSimpan, type Kunjungan, type PtkTujuan } from '../lib/tamu'
 
@@ -79,10 +80,22 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
         p_nama: v.nama, p_asal: v.asal, p_kategori: v.kategori, p_tujuan: v.tujuan, p_keperluan: v.keperluan || null,
         p_bertemu: v.bertemu || null, p_jumlah: v.jumlah, p_telepon: v.telepon || null, p_bertemu_ptk: cocokPtk(v.bertemu, ptk)?.id ?? null,
       })
+      if (r.id && cocokPtk(v.bertemu, ptk)) kabariTujuan(r.id)
       if (foto) { try { await unggahFotoTamu(r.npsn, r.id, foto) } catch (er) { setGalat(`Kunjungan tersimpan, foto gagal diunggah: ${(er as Error).message}`) } }
       setV(kosong); setFoto(null); setForm(false); await muat(); berubah()
     } catch (er) { setGalat((er as Error).message) }
     setSibuk(false)
+  }
+  // Rekap tamu hari ini ke WhatsApp tanpa biaya: membuka WA dengan teks terisi, petugas memilih grup lalu mengirim.
+  async function kirimWa() {
+    try {
+      const r = await panggil<Daftar>('tamu_daftar', { p_hal: 1, p_ukuran: 200 })
+      const hari = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
+      const baris = [...r.baris].reverse().map((t, i) =>
+        `${i + 1}. ${jam(t.jam_datang)} ${t.nama}${t.jumlah > 1 ? ` (${t.jumlah} org)` : ''}, ${t.asal}. ${tujuanTamu[t.tujuan] ?? t.tujuan}${t.bertemu ? `, bertemu ${t.bertemu}` : ''}${t.jam_pulang ? `. Pulang ${jam(t.jam_pulang)}` : '. Masih di sekolah'}`)
+      const teks = `*Buku tamu ${hari}*\n${r.total} kunjungan\n\n${baris.join('\n')}`
+      window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank', 'noopener')
+    } catch (er) { setGalat((er as Error).message) }
   }
   async function pulang(id: string) {
     try { await panggil('tamu_pulang', { p_id: id }); await muat(); berubah() } catch (er) { setGalat((er as Error).message) }
@@ -96,6 +109,7 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
         <select value={status} onChange={(e) => { setStatus(e.target.value); setHal(1) }} aria-label="Status">
           <option value="">Semua</option><option value="di_sekolah">Masih di sekolah</option><option value="pulang">Sudah pulang</option>
         </select>
+        <button className="tombol" onClick={() => void kirimWa()} disabled={!d || d.total === 0}>Kirim rekap ke WhatsApp</button>
         {boleh && <button className="tombol tombol-isi" onClick={() => setForm(!form)}>{form ? 'Tutup formulir' : 'Catat tamu'}</button>}
       </div>
       {form && (
