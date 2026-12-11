@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { panggil, tgl } from '../../lib/rpc'
 import { supabase } from '../../lib/supabase'
-import { PERAN_TIM, STATUS_PROGRAM, TAHAP, hakSpmi, namaTahap, type Otomatis, type Ringkasan, type Siklus } from '../../lib/spmi'
+import { PERAN_TIM, STATUS_PROGRAM, hakSpmi, type Otomatis, type Ringkasan, type Siklus } from '../../lib/spmi'
 import type { KodeTab } from './SpmiBeranda'
 import VisualSpmi from './VisualSpmi'
 
@@ -76,24 +76,10 @@ export default function Dasbor({ izin, siklus, otomatis, pindah }: { izin: strin
     ['Tim', String(n('tim')), `${n('tim_komite')} dari unsur komite`, 'siklus'],
     ['Rapor Pendidikan', r.rapor_tahun ? String(r.rapor_tahun) : '-', `${n('rapor_kurang')} indikator kategori kurang`, 'rapor'],
   ]
-  const urut = TAHAP.findIndex((t) => t[0] === siklus.tahap)
   const merah = otomatis.filter((o) => o.nilai !== null && o.satuan === '%' && o.nilai < 50 && o.kode !== 'SKL.pelanggaran')
 
   return (
     <>
-      <section className="kartu">
-        <small>Siklus {siklus.tahun_ajaran}{siklus.fokus ? ` · Fokus: ${siklus.fokus}` : ''}</small>
-        <h3 style={{ margin: '2px 0 10px' }}>Tahap aktif: {namaTahap(siklus.tahap)}</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }} aria-label="Kemajuan tahap">
-          {TAHAP.map(([k, v], i) => (
-            <div key={k} title={v} style={{ height: 8, borderRadius: 4, background: siklus.tahap === 'selesai' || i < urut ? 'var(--warna-utama)' : i === urut ? 'var(--warna-aksen)' : 'var(--garis)' }} />
-          ))}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }} className="catatan">
-          {TAHAP.map(([k, v]) => <span key={k} style={{ fontSize: '.75rem' }}>{v}</span>)}
-        </div>
-      </section>
-
       <VisualSpmi izin={izin} siklus={siklus} otomatis={otomatis} pindah={pindah} />
 
       {saya && (
