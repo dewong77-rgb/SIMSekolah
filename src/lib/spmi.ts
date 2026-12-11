@@ -99,6 +99,42 @@ export type Otomatis = { kode: string; standar: string; nama: string; nilai: num
 export type Rapor = {
   id: string; tahun: number; kode: string; nama: string; nilai: number | null; kategori: 'baik' | 'sedang' | 'kurang' | null
   perubahan: number | null; catatan: string | null
+  induk: string | null; level: number | null; urutan: number | null; label: string | null; definisi: string | null
+  definisi_capaian: string | null; satuan: string | null; rentang: string | null; nilai_lalu: number | null
+  peringkat_provinsi: string | null; peringkat_nasional: string | null; sumber: string | null
+  rincian: { label: string; nilai: number | null; lalu: number | null }[] | null
+}
+export const KOLOM_RAPOR = 'id,tahun,kode,nama,nilai,kategori,perubahan,catatan,induk,level,urutan,label,definisi,definisi_capaian,satuan,rentang,nilai_lalu,peringkat_provinsi,peringkat_nasional,sumber,rincian'
+export type RekomendasiRapor = {
+  id: string; tahun: number; nomor: number; indikator_kode: string | null; indikator_nama: string; capaian: string | null; skor: number | null
+  akar_utama: string | null; akar_kode: string | null; akar_nama: string | null; kegiatan: string | null; inspirasi: string | null; tautan: string | null; arkas: string | null
+}
+export type ImporRapor = { tahun: number; berkas_nama: string | null; diperbarui: string | null; jumlah_indikator: number; jumlah_rekomendasi: number; pada: string }
+
+/** Dimensi Rapor Pendidikan (huruf depan kode indikator). */
+export const DIMENSI_RAPOR: Record<string, string> = {
+  A: 'Mutu dan relevansi hasil belajar', B: 'Pemerataan pendidikan', C: 'Kompetensi dan kinerja PTK',
+  D: 'Mutu dan relevansi pembelajaran', E: 'Pengelolaan sekolah',
+}
+/**
+ * Padanan bawaan indikator Rapor Pendidikan ke standar SPMI (kode spmi_standar).
+ * Ini pemetaan awal tim pengembang, bukan ketentuan resmi; urutan dicek dari yang paling khusus.
+ */
+const PADANAN_STANDAR: [RegExp, string][] = [
+  [/^D\.17\.2$/, 'TEFA'], [/^D\.17(\.|$)/, 'TEFA'],
+  [/^A\.[1-6](\.|$)/, 'SKL'],
+  [/^C\./, 'GTK'],
+  [/^D\.1(\.|$)/, 'PROS'], [/^D\.2(\.|$)/, 'PROS'], [/^D\.19(\.|$)/, 'PROS'],
+  [/^D\.3(\.|$)/, 'KEL'], [/^D\.(4|6|8|10)(\.|$)/, 'KEL'], [/^D\.18(\.|$)/, 'SAR'],
+  [/^E\.(1|5)(\.|$)/, 'KEL'], [/^E\.(2|3)(\.|$)/, 'BIA'], [/^E\.(6|7)(\.|$)/, 'SAR'],
+]
+export const standarRapor = (kode: string) => PADANAN_STANDAR.find(([r]) => r.test(kode))?.[1] ?? null
+/** Nilai yang bisa dibandingkan antartahun (skala 0-100). Rapor 2021 memakai skala 1-3, jadi diambil dari kolom "tahun lalu" rapor 2022. */
+export function nilaiSeragam(semua: Rapor[], kode: string, tahun: number): number | null {
+  const x = semua.find((r) => r.tahun === tahun && r.kode === kode)
+  if (x && x.nilai !== null && x.rentang !== '1 - 3') return x.nilai
+  const depan = semua.find((r) => r.tahun === tahun + 1 && r.kode === kode)
+  return depan?.nilai_lalu ?? null
 }
 export type Masalah = {
   id: string; siklus_id: string; indikator_id: string | null; rapor_id: string | null; judul: string

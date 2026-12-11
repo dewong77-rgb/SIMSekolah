@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { panggil } from '../../lib/rpc'
 import { TAHAP, TRIWULAN, hakSpmi, kategoriCapaian, persenCapaian, type Otomatis, type Siklus } from '../../lib/spmi'
 import type { KodeTab } from './SpmiBeranda'
+import RaporRingkas from './RaporRingkas'
 
 type Prog = { id: string; nama: string; tahap: string; status: string; progres: number; tw_mulai: number | null; tw_selesai: number | null; pj_ptk_id: string | null; pj_nama: string | null; masalah_id: string | null }
 type Dok = { id: string; tahap: string | null; status: string; pj_ptk_id: string | null; program_id: string | null }
@@ -253,6 +254,8 @@ export default function VisualSpmi({ izin, siklus, otomatis, pindah }: { izin: s
           </div>
         )}
       </section>
+
+      <RaporRingkas buka={() => pindah('rapor')} />
 
       <div className="grid grid-2" style={{ gap: 16 }}>
         <section className="kartu">

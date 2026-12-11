@@ -98,7 +98,7 @@ function Isi({ izin }: { izin: string[] }) {
             {tab === 'siklus' && aktif && <SiklusTim izin={izin} siklus={aktif} segarkan={() => bacaSiklus(aktif.id)} bukaSiklus={bukaSiklus} semua={siklus} />}
             {tab === 'standar' && <StandarDokumen izin={izin} bagian="standar" otomatis={otomatis} />}
             {tab === 'capaian' && aktif && <CapaianIndikator izin={izin} siklus={aktif} otomatis={otomatis} />}
-            {tab === 'rapor' && <RaporPendidikan izin={izin} />}
+            {tab === 'rapor' && <RaporPendidikan izin={izin} siklus={aktif} />}
             {tab === 'program' && aktif && <MasalahProgram izin={izin} siklus={aktif} />}
             {tab === 'evaluasi' && aktif && <EvaluasiKendali izin={izin} siklus={aktif} />}
             {tab === 'dokumen' && <DokumenMutu key={aktif?.id ?? 'induk'} izin={izin} siklus={aktif} />}
