@@ -77,7 +77,14 @@ export default function BukuTamu() {
     return (
       <Halaman judul="Buku tamu" lead="Pencatatan pengunjung sekolah.">
         <div className="kartu">
-          <p>Formulir ini dibuka lewat kode QR di pos jaga. Pindai kode tersebut, atau minta bantuan satpam atau guru piket untuk mengisikan data Anda.</p>
+          <p>Setiap tamu sekolah dicatat di buku tamu digital. Pengisiannya dilakukan di lokasi, bukan dari rumah.</p>
+          <ol>
+            <li>Datang ke pos jaga atau meja piket.</li>
+            <li>Pindai kode QR buku tamu dengan kamera HP.</li>
+            <li>Isi nama, asal, keperluan, dan orang yang ingin ditemui, lalu ambil foto wajah.</li>
+            <li>Saat pulang, pindai QR yang sama dan tekan <strong>Catat pulang</strong>.</li>
+          </ol>
+          <p>Tidak membawa HP? Satpam atau guru piket akan mengisikan data Anda.</p>
           <p className="catatan jarak"><Link to="/">Kembali ke beranda</Link></p>
         </div>
       </Halaman>
