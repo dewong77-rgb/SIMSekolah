@@ -45,6 +45,7 @@ export default function BukuTamu() {
 
   async function kirim(e: FormEvent) {
     e.preventDefault()
+    if (!foto) { setGalat('Ambil foto wajah dulu sebelum mengirim.'); return }
     setSibuk(true); setGalat('')
     try {
       const dipilih = cocokPtk(v.bertemu, ptk)
@@ -55,7 +56,9 @@ export default function BukuTamu() {
       })
       let catatan = ''
       if (foto && r.npsn && r.id) {
-        try { await unggahFotoTamu(r.npsn, r.id, foto) } catch { catatan = 'Foto gagal tersimpan, tetapi data kunjungan sudah tercatat. ' }
+        try { await unggahFotoTamu(r.npsn, r.id, foto) } catch {
+          try { await unggahFotoTamu(r.npsn, r.id, foto) } catch { catatan = 'Foto gagal tersimpan, tetapi data kunjungan sudah tercatat. Mohon lapor ke petugas. ' }
+        }
       }
       if (r.id && r.token) {
         const baru = [...saya, { id: r.id, token: r.token, nama: r.nama, tanggal: tanggalJakarta(), jam: new Date().toISOString() }]
@@ -132,7 +135,7 @@ export default function BukuTamu() {
           <label>Nomor HP (opsional)<input type="tel" inputMode="tel" value={v.telepon} onChange={(e) => setV({ ...v, telepon: e.target.value })} maxLength={20} autoComplete="tel" /></label>
         </div>
         <div>
-          <span style={{ display: 'block', marginBottom: 6 }}>Foto wajah (opsional)</span>
+          <span style={{ display: 'block', marginBottom: 6 }}>Foto wajah (wajib)</span>
           <AmbilFoto foto={foto} ubah={setFoto} />
         </div>
         {/* Kolom jebakan: manusia tidak melihatnya, skrip pengisi otomatis biasanya mengisinya. */}

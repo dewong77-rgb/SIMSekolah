@@ -74,6 +74,7 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
 
   async function catat(e: FormEvent) {
     e.preventDefault()
+    if (!foto) { setGalat('Ambil foto tamu dulu sebelum menyimpan.'); return }
     setSibuk(true); setGalat('')
     try {
       const r = await panggil<HasilSimpan>('tamu_catat', {
@@ -128,7 +129,7 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
             <label>Nomor HP (opsional)<input type="tel" value={v.telepon} onChange={(e) => setV({ ...v, telepon: e.target.value })} maxLength={20} /></label>
           </div>
           <label>Keperluan (opsional)<input value={v.keperluan} onChange={(e) => setV({ ...v, keperluan: e.target.value })} maxLength={500} /></label>
-          <div><span style={{ display: 'block', marginBottom: 6 }}>Foto tamu (opsional)</span><AmbilFoto foto={foto} ubah={setFoto} /></div>
+          <div><span style={{ display: 'block', marginBottom: 6 }}>Foto tamu (wajib)</span><AmbilFoto foto={foto} ubah={setFoto} /></div>
           <div className="aksi"><button className="tombol tombol-isi" disabled={sibuk}>{sibuk ? 'Menyimpan...' : 'Simpan'}</button></div>
         </form>
       )}
