@@ -1492,3 +1492,45 @@ a.bt-tag:hover, button.bt-tag:hover, .bt-tag.aktif { background: var(--warna-uta
 .rekap-rombel .tabel-bungkus { margin: 0; border: 0; border-radius: 0; }
 .rekap-kosong { padding: 12px 18px; }
 @media (max-width: 720px) { .rekap-rombel > summary { grid-template-columns: 1fr; } .kunjungan-grafik { padding: 12px; gap: 6px; } }
+
+/* ---------- SPMI: kepala, tab, dan alur siklus ---------- */
+.spmi-kepala { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.spmi-siklus { display: flex; align-items: center; gap: 10px; margin: 0; }
+.spmi-siklus > span { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--teks-lembut); }
+.spmi-siklus select { min-width: 280px; max-width: 100%; }
+.spmi-tahap-aktif { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #fff7e8; color: #7a4d00; font-size: .85rem; border: 1px solid #f3d9a4; }
+.spmi-tahap-aktif b { color: #5c3a00; }
+.spmi-tab { display: flex; gap: 2px; margin: 16px 0 4px; border-bottom: 1px solid var(--garis); overflow-x: auto; scrollbar-width: thin; }
+.spmi-tab button { flex: 1 0 auto; min-width: 118px; display: grid; gap: 2px; text-align: left; padding: 10px 14px 9px; font: inherit; cursor: pointer; background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; color: var(--teks-lembut); margin-bottom: -1px; transition: background .15s, border-color .15s; }
+.spmi-tab button b { font-size: .92rem; font-weight: 600; color: var(--teks); white-space: nowrap; }
+.spmi-tab button small { font-size: .72rem; white-space: nowrap; }
+.spmi-tab button:hover { background: var(--latar-lembut); }
+.spmi-tab button[aria-selected="true"] { background: #fff; border-bottom-color: var(--warna-utama); box-shadow: 0 -1px 0 var(--garis) inset; }
+.spmi-tab button[aria-selected="true"] b { color: var(--warna-utama); }
+.spmi-tab button:focus-visible { outline: none; box-shadow: var(--cincin); }
+
+.spmi-alur-kepala { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.spmi-alur-kepala h3 { margin: 2px 0 0; }
+.spmi-saklar { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--latar-lembut); border: 1px solid var(--garis); }
+.spmi-saklar button { font: inherit; font-size: .85rem; font-weight: 600; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--teks-lembut); cursor: pointer; }
+.spmi-saklar button[aria-pressed="true"] { background: #fff; color: var(--warna-utama); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+.spmi-langkah { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 0; overflow-x: auto; }
+.spmi-langkah li { position: relative; display: grid; gap: 3px; align-content: start; padding: 0 10px 0 0; font-size: .85rem; }
+.spmi-langkah li::before { content: ''; position: absolute; top: 15px; left: 34px; right: 4px; height: 2px; background: var(--garis); }
+.spmi-langkah li:last-child::before { display: none; }
+.spmi-langkah-lewat::before { background: var(--warna-utama) !important; }
+.spmi-bulat { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem; background: #fff; border: 2px solid var(--garis); color: var(--teks-lembut); margin-bottom: 6px; }
+.spmi-langkah-lewat .spmi-bulat { background: var(--warna-utama); border-color: var(--warna-utama); color: #fff; }
+.spmi-langkah-aktif .spmi-bulat { background: var(--warna-aksen); border-color: var(--warna-aksen); color: #fff; box-shadow: 0 0 0 4px rgba(232, 160, 32, .2); }
+.spmi-langkah li > b { color: var(--teks); }
+.spmi-langkah li > em { font-style: normal; font-size: .72rem; font-weight: 700; color: #7a4d00; }
+.spmi-langkah li .catatan { font-size: .76rem; margin: 0; }
+.spmi-meter { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: #eef2f7; overflow: hidden; max-width: 140px; }
+.spmi-meter i { display: block; height: 100%; background: var(--warna-utama); }
+.spmi-siklus select { font: inherit; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+.spmi-alur { min-width: 0; }
+@media (max-width: 600px) {
+  .spmi-siklus { width: 100%; min-width: 0; }
+  .spmi-siklus select { min-width: 0; width: 100%; flex: 1 1 0; }
+  .spmi-tab button { min-width: 0; }
+}

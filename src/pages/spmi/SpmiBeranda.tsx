@@ -17,14 +17,14 @@ import Dasbor from './Dasbor'
 import DokumenMutu from './DokumenMutu'
 
 const TAB = [
-  ['dasbor', 'Dasbor'],
-  ['siklus', 'Siklus dan tim'],
-  ['standar', 'Standar dan indikator'],
-  ['capaian', 'Capaian indikator'],
-  ['rapor', 'Rapor Pendidikan'],
-  ['program', 'Masalah dan program'],
-  ['evaluasi', 'Evaluasi dan pengendalian'],
-  ['dokumen', 'Dokumen mutu'],
+  ['dasbor', 'Dasbor', 'Ringkasan siklus'],
+  ['siklus', 'Siklus dan tim', 'SK, fokus, SWOT'],
+  ['standar', 'Standar', 'Menetapkan'],
+  ['capaian', 'Capaian', 'Memetakan'],
+  ['rapor', 'Rapor Pendidikan', 'Memetakan'],
+  ['program', 'Masalah dan program', 'Merencanakan, melaksanakan'],
+  ['evaluasi', 'Evaluasi', 'Mengevaluasi, mengendalikan'],
+  ['dokumen', 'Dokumen mutu', 'Unggah, ketik, templat'],
 ] as const
 export type KodeTab = (typeof TAB)[number][0]
 
@@ -66,17 +66,23 @@ function Isi({ izin }: { izin: string[] }) {
   return (
     <Halaman judul="Penjaminan mutu internal (SPMI)" lead="Siklus enam tahap sesuai Permendikdasmen 21/2026: menetapkan, memetakan, merencanakan, melaksanakan, mengevaluasi, mengendalikan.">
       {galat && <p className="kartu galat" role="alert">{galat}</p>}
-      <div className="aksi" style={{ marginTop: 0, alignItems: 'center' }}>
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Siklus
+      <div className="spmi-kepala">
+        <label className="spmi-siklus">
+          <span>Siklus</span>
           <select value={siklusId} onChange={(e) => setSiklusId(e.target.value)} disabled={siklus.length === 0}>
             {siklus.length === 0 && <option value="">Belum ada</option>}
-            {siklus.map((s) => <option key={s.id} value={s.id}>{s.tahun_ajaran}{s.fokus ? `: ${s.fokus}` : ''} ({namaTahap(s.tahap)})</option>)}
+            {siklus.map((s) => <option key={s.id} value={s.id}>{s.tahun_ajaran}{s.fokus ? ` · ${s.fokus}` : ''}</option>)}
           </select>
         </label>
+        {aktif && <span className="spmi-tahap-aktif">Tahap aktif <b>{namaTahap(aktif.tahap)}</b></span>}
         {bolehKelola && siklus.length === 0 && <button className="tombol tombol-isi" onClick={() => bukaSiklus()}>Buka siklus tahun ajaran ini</button>}
       </div>
-      <nav className="aksi" aria-label="Bagian SPMI" style={{ gap: 8 }}>
-        {TAB.map(([k, v]) => <button key={k} className={tab === k ? 'tombol tombol-isi' : 'tombol'} onClick={() => pindah(k)} aria-current={tab === k ? 'page' : undefined}>{v}</button>)}
+      <nav className="spmi-tab" role="tablist" aria-label="Bagian SPMI">
+        {TAB.map(([k, v, ket]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => pindah(k)}>
+            <b>{v}</b><small>{ket}</small>
+          </button>
+        ))}
       </nav>
 
       <div className="jarak">

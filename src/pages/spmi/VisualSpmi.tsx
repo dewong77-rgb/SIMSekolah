@@ -178,18 +178,41 @@ export default function VisualSpmi({ izin, siklus, otomatis, pindah }: { izin: s
   const punyaTanggungan = !!hak.ptk && !!data && (data.prog.some((p) => p.pj_ptk_id === hak.ptk) || data.std.some((s) => s.pj_ptk_id === hak.ptk) || data.dok.some((d) => d.pj_ptk_id === hak.ptk))
 
   return (
-    <div className="jarak" style={{ display: 'grid', gap: 16 }}>
-      <div className="aksi" style={{ margin: 0, alignItems: 'center', justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>Gambaran mutu {lingkup === 'saya' ? '(tanggungan saya)' : 'sekolah'}</h3>
-        {punyaTanggungan && (
-          <div className="aksi" style={{ margin: 0, gap: 6 }} role="group" aria-label="Lingkup grafik">
-            <button className={lingkup === 'semua' ? 'tombol tombol-isi' : 'tombol'} onClick={() => setLingkup('semua')}>Seluruh SPMI</button>
-            <button className={lingkup === 'saya' ? 'tombol tombol-isi' : 'tombol'} onClick={() => setLingkup('saya')}>Tanggungan saya</button>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
+      <section className="kartu spmi-alur">
+        <div className="spmi-alur-kepala">
+          <div>
+            <small>Siklus {siklus.tahun_ajaran}{siklus.fokus ? ` · ${siklus.fokus}` : ''}</small>
+            <h3>Alur siklus {lingkup === 'saya' ? '(tanggungan saya)' : 'sekolah'}</h3>
           </div>
-        )}
-      </div>
+          {punyaTanggungan && (
+            <div className="spmi-saklar" role="group" aria-label="Lingkup grafik">
+              <button aria-pressed={lingkup === 'semua'} onClick={() => setLingkup('semua')}>Seluruh SPMI</button>
+              <button aria-pressed={lingkup === 'saya'} onClick={() => setLingkup('saya')}>Tanggungan saya</button>
+            </div>
+          )}
+        </div>
+        <ol className="spmi-langkah">
+          {v.perTahap.map((t, i) => {
+            const urut = TAHAP.findIndex((x) => x[0] === siklus.tahap)
+            const keadaan = siklus.tahap === 'selesai' || i < urut ? 'lewat' : i === urut ? 'aktif' : 'nanti'
+            const pTot = Object.values(t.prog).reduce((a, b) => a + b, 0)
+            const dTot = Object.values(t.dok).reduce((a, b) => a + b, 0)
+            return (
+              <li key={t.k} className={`spmi-langkah-${keadaan}`} aria-current={keadaan === 'aktif' ? 'step' : undefined}>
+                <span className="spmi-bulat">{keadaan === 'lewat' ? '✓' : i + 1}</span>
+                <b>{t.nm}</b>
+                {keadaan === 'aktif' && <em>Sedang berjalan</em>}
+                <span className="catatan">Program {t.prog.selesai ?? 0}/{pTot} selesai</span>
+                <span className="catatan">Dokumen {t.dok.final ?? 0}/{dTot} final</span>
+                <span className="spmi-meter" aria-hidden><i style={{ width: `${t.progres ?? 0}%` }} /></span>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
 
-      <div className="grid grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
         <Petak judul="Rata-rata kemajuan program" nilai={`${v.rataProgres}%`} persen={v.rataProgres} ket={`${v.prog.length} program${v.terlambat ? ` · ${v.terlambat} lewat triwulan` : ''}`} onClick={() => pindah('program')} />
         <Petak judul="Program selesai" nilai={`${v.selesai} / ${v.prog.length}`} persen={pct(v.selesai, v.prog.length)} ket={`${pct(v.selesai, v.prog.length)}% dari seluruh program`} onClick={() => pindah('program')} />
         <Petak judul="Dokumen final" nilai={`${v.final} / ${v.dok.length}`} persen={pct(v.final, v.dok.length)} ket={`${v.draf} draf · ${v.dok.length - v.final - v.draf} belum ada isi`} onClick={() => pindah('dokumen')} />
@@ -217,7 +240,7 @@ export default function VisualSpmi({ izin, siklus, otomatis, pindah }: { izin: s
             {v.perStandar.map((s) => {
               const k = kategoriCapaian(s.rata)
               return (
-                <div key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) 1fr 210px', gap: 8, alignItems: 'center', fontSize: '.85rem' }}>
+                <div key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(80px, 220px) minmax(60px, 1fr) minmax(0, 210px)', gap: 8, alignItems: 'center', fontSize: '.85rem' }}>
                   <span title={s.pj ? `PJ: ${s.pj}` : 'PJ belum ditentukan'}><b>{s.kode}</b> {s.nama.replace(/^Standar\s+/i, '')}</span>
                   <div style={{ position: 'relative', height: 14, background: '#f1f5f9', borderRadius: 4 }} role="img" aria-label={`${s.kode}: ${s.rata ?? 'belum dinilai'}`}>
                     {s.rata !== null && <div title={`${s.kode}: ${s.rata}% dari target · ${s.tercapai}/${s.dinilai} indikator tercapai`} style={{ width: `${Math.min(100, (s.rata / 120) * 100)}%`, height: '100%', background: s.rata >= 90 ? W.tua : s.rata >= 70 ? W.sedang : W.tunda, borderRadius: 4 }} />}
