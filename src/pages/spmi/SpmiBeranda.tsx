@@ -87,7 +87,7 @@ function Isi({ izin }: { izin: string[] }) {
           </div>
         ) : (
           <>
-            {tab === 'dasbor' && aktif && <Dasbor siklus={aktif} otomatis={otomatis} pindah={pindah} />}
+            {tab === 'dasbor' && aktif && <Dasbor izin={izin} siklus={aktif} otomatis={otomatis} pindah={pindah} />}
             {tab === 'siklus' && aktif && <SiklusTim izin={izin} siklus={aktif} segarkan={() => bacaSiklus(aktif.id)} bukaSiklus={bukaSiklus} semua={siklus} />}
             {tab === 'standar' && <StandarDokumen izin={izin} bagian="standar" otomatis={otomatis} />}
             {tab === 'capaian' && aktif && <CapaianIndikator izin={izin} siklus={aktif} otomatis={otomatis} />}

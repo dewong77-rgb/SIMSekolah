@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { panggil } from '../../lib/rpc'
-import { PERAN_TIM, TAHAP, UNSUR_TIM, kosong, namaTahap, tautanSah, type AnggotaTim, type KodeTahap, type Siklus } from '../../lib/spmi'
+import { KELOMPOK_TIM, PERAN_TIM, TAHAP, UNSUR_TIM, kosong, namaTahap, tautanSah, type AnggotaTim, type KodeTahap, type Siklus } from '../../lib/spmi'
 
 const namaUnsur = (k: string) => UNSUR_TIM.find((u) => u[0] === k)?.[1] ?? k
 const namaPeran = (k: string) => PERAN_TIM.find((u) => u[0] === k)?.[1] ?? k
@@ -21,7 +21,7 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
   const [sibuk, setSibuk] = useState(false)
 
   const baca = useCallback(async () => {
-    const r = await supabase.from('spmi_tim').select('id,siklus_id,ptk_id,nama,unsur,peran').eq('siklus_id', siklus.id).order('dibuat_pada')
+    const r = await supabase.from('spmi_tim').select('id,siklus_id,ptk_id,nama,unsur,peran,kelompok,jabatan_sekolah,urutan').eq('siklus_id', siklus.id).order('urutan').order('dibuat_pada')
     if (r.error) return setGalat(r.error.message)
     setTim((r.data ?? []) as AnggotaTim[])
   }, [siklus.id])
@@ -52,7 +52,7 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
     e.preventDefault(); if (!formT) return; setGalat(''); setInfo('')
     const nama = formT.ptk_id ? ptk.find((p) => p.id === formT.ptk_id)?.nama ?? formT.nama : formT.nama
     if (!nama?.trim()) return setGalat('Nama anggota wajib diisi.')
-    const isi = { siklus_id: siklus.id, ptk_id: formT.ptk_id || null, nama: nama.trim(), unsur: formT.unsur ?? 'pendidik', peran: formT.peran ?? 'anggota' }
+    const isi = { siklus_id: siklus.id, ptk_id: formT.ptk_id || null, nama: nama.trim(), unsur: formT.unsur ?? 'pendidik', peran: formT.peran ?? 'anggota', kelompok: formT.kelompok || null, jabatan_sekolah: kosong(formT.jabatan_sekolah), urutan: Number(formT.urutan ?? 100) || 100 }
     setSibuk(true)
     const r = formT.id ? await supabase.from('spmi_tim').update(isi).eq('id', formT.id) : await supabase.from('spmi_tim').insert(isi)
     setSibuk(false)
@@ -144,7 +144,7 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
             Belum memenuhi susunan minimal Permendikdasmen 21/2026. Belum ada unsur: {kurang.map(namaUnsur).join(', ')}.
           </p>
         )}
-        <p className="catatan" style={{ marginTop: 6 }}>Hak akses aplikasi tetap diatur lewat menu Penugasan (jabatan Ketua dan Anggota SPMI). Daftar ini mencatat susunan tim resmi, termasuk anggota di luar PTK seperti komite.</p>
+        <p className="catatan" style={{ marginTop: 6 }}>Daftar ini mencatat susunan tim sesuai SK, termasuk anggota di luar PTK seperti pengawas dan komite. Hak akses aplikasi diatur lewat menu Penugasan: Ketua SPMI mengelola semua, Koordinator SPMI mengisi semua tanpa menghapus, Anggota SPMI mengisi standar dan program yang menjadi tanggungannya.</p>
         {formT && (
           <form className="form" onSubmit={simpanT} style={{ display: 'grid', gap: 10, maxWidth: 720, marginTop: 10 }}>
             <div className="grid grid-2">
@@ -165,6 +165,16 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
                 {ptk.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
               </select>
             </label>
+            <div className="grid grid-3">
+              <label>Jabatan di sekolah<input value={formT.jabatan_sekolah ?? ''} onChange={(e) => setFormT((x) => ({ ...x, jabatan_sekolah: e.target.value }))} placeholder="Contoh: Kepala Program" /></label>
+              <label>Kelompok kerja
+                <select value={formT.kelompok ?? ''} onChange={(e) => setFormT((x) => ({ ...x, kelompok: e.target.value || null }))}>
+                  <option value="">Belum ditentukan</option>
+                  {KELOMPOK_TIM.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+              <label>Urutan<input type="number" value={formT.urutan ?? 100} onChange={(e) => setFormT((x) => ({ ...x, urutan: Number(e.target.value) }))} /></label>
+            </div>
             {!formT.ptk_id && <label>Nama<input value={formT.nama ?? ''} onChange={(e) => setFormT((x) => ({ ...x, nama: e.target.value }))} placeholder="Contoh: Ketua Komite Sekolah" /></label>}
             <div className="aksi" style={{ marginTop: 0 }}>
               <button className="tombol tombol-isi" disabled={sibuk}>Simpan</button>
@@ -174,12 +184,12 @@ export default function SiklusTim({ izin, siklus, semua, segarkan, bukaSiklus }:
         )}
         <div style={{ overflowX: 'auto', marginTop: 10 }}>
           <table className="tabel">
-            <thead><tr><th>Nama</th><th>Unsur</th><th>Peran</th><th /></tr></thead>
+            <thead><tr><th>Nama</th><th>Jabatan di sekolah</th><th>Unsur</th><th>Peran dalam tim</th><th>Kelompok</th><th /></tr></thead>
             <tbody>
-              {tim.length === 0 && <tr><td colSpan={4} className="catatan">Belum ada anggota.</td></tr>}
+              {tim.length === 0 && <tr><td colSpan={6} className="catatan">Belum ada anggota.</td></tr>}
               {tim.map((x) => (
                 <tr key={x.id}>
-                  <td>{x.nama}</td><td>{namaUnsur(x.unsur)}</td><td>{namaPeran(x.peran)}</td>
+                  <td>{x.nama}{!x.ptk_id && <><br /><span className="catatan">di luar PTK</span></>}</td><td>{x.jabatan_sekolah ?? '-'}</td><td>{namaUnsur(x.unsur)}</td><td>{namaPeran(x.peran)}</td><td>{KELOMPOK_TIM.find((k) => k[0] === x.kelompok)?.[1] ?? '-'}</td>
                   <td>{bolehKelola && <><button className="tombol" onClick={() => setFormT(x)}>Ubah</button> <button className="tombol" onClick={() => hapusT(x)}>Keluarkan</button></>}</td>
                 </tr>
               ))}

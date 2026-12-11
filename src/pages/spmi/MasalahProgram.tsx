@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { panggil, tgl } from '../../lib/rpc'
-import { STATUS_PROGRAM, angka, kosong, statusCapaian, tautanSah, type Bukti, type Capaian, type Indikator, type Masalah, type Program, type Rapor, type Siklus } from '../../lib/spmi'
+import { STATUS_PROGRAM, angka, hakSpmi, kosong, statusCapaian, tautanSah, type Bukti, type Capaian, type Indikator, type Masalah, type Program, type Rapor, type Siklus } from '../../lib/spmi'
 
 const namaStatus = (k: string) => STATUS_PROGRAM.find((s) => s[0] === k)?.[1] ?? k
 const rupiah = (n: number | null) => (n === null ? '-' : n.toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }))
@@ -11,8 +11,9 @@ const rupiah = (n: number | null) => (n === null ? '-' : n.toLocaleString('id-ID
 type FormProgram = Partial<Program> & { anggaranTeks?: string }
 
 export default function MasalahProgram({ izin, siklus }: { izin: string[]; siklus: Siklus }) {
-  const bolehTulis = izin.includes('catat') || izin.includes('kelola')
-  const bolehKelola = izin.includes('kelola')
+  const hak = hakSpmi(izin)
+  const bolehTulis = hak.penuh
+  const bolehKelola = hak.kelola
   const [masalah, setMasalah] = useState<Masalah[]>([])
   const [program, setProgram] = useState<Program[]>([])
   const [bukti, setBukti] = useState<Bukti[]>([])
@@ -48,7 +49,7 @@ export default function MasalahProgram({ izin, siklus }: { izin: string[]; siklu
     } else setBukti([])
   }, [siklus.id])
   useEffect(() => { void baca() }, [baca])
-  useEffect(() => { if (bolehTulis) panggil<{ id: string; nama: string }[]>('ptk_pilihan').then((p) => setPtk(p ?? [])).catch(() => setPtk([])) }, [bolehTulis])
+  useEffect(() => { if (hak.catat) panggil<{ id: string; nama: string }[]>('ptk_pilihan').then((p) => setPtk(p ?? [])).catch(() => setPtk([])) }, [hak.catat])
 
   // Kandidat masalah: indikator belum tercapai dan Rapor Pendidikan berkategori kurang (tahun terbaru).
   const tahunRapor = rapor[0]?.tahun
@@ -123,12 +124,12 @@ export default function MasalahProgram({ izin, siklus }: { izin: string[]; siklu
     return (
       <div key={p.id} style={{ borderTop: '1px solid var(--garis)', paddingTop: 10, marginTop: 10 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <b style={{ flex: 1 }}>{p.nama}</b>
+          <b style={{ flex: 1 }}>{p.nama}{hak.ptk && p.pj_ptk_id === hak.ptk && <span className="catatan"> · tanggungan Anda</span>}</b>
           <span className="lencana" style={{ marginBottom: 0 }}>{namaStatus(p.status)}</span>
           {telat && <span className="catatan galat">Lewat jadwal</span>}
           <span className="catatan">{p.progres}%</span>
           <button className="tombol" onClick={() => setTerbuka(buka ? null : p.id)} aria-expanded={buka}>{buka ? 'Tutup' : 'Rincian'}</button>
-          {bolehTulis && <button className="tombol" onClick={() => setFormP({ ...p, anggaranTeks: p.anggaran?.toString() ?? '' })}>Ubah</button>}
+          {hak.milik(p.pj_ptk_id) && <button className="tombol" onClick={() => setFormP({ ...p, anggaranTeks: p.anggaran?.toString() ?? '' })}>Ubah</button>}
         </div>
         <progress value={p.progres} max={100} style={{ width: '100%', marginTop: 6 }} aria-label={`Progres ${p.nama}`} />
         <p className="catatan" style={{ marginTop: 4 }}>PJ: {p.pj_nama ?? '-'} · {tgl(p.mulai)} sampai {tgl(p.selesai)} · Anggaran {rupiah(p.anggaran)}{p.sumber_dana ? ` (${p.sumber_dana})` : ''} · {bk.length} bukti</p>
@@ -140,7 +141,7 @@ export default function MasalahProgram({ izin, siklus }: { izin: string[]; siklu
             <h4>Bukti pelaksanaan</h4>
             {bk.length === 0 && <p className="catatan">Belum ada bukti.</p>}
             <ul>{bk.map((b) => <li key={b.id}>{tgl(b.tanggal)}: {b.uraian} {b.tautan && <a href={b.tautan} target="_blank" rel="noreferrer noopener">Buka</a>} {bolehKelola && <button className="tombol" style={{ padding: '2px 8px' }} onClick={() => hapus('spmi_bukti', b.id, 'bukti ini')}>Hapus</button>}</li>)}</ul>
-            {bolehTulis && formB?.program_id !== p.id && <button className="tombol" onClick={() => setFormB({ program_id: p.id })}>Tambah bukti</button>}
+            {hak.milik(p.pj_ptk_id) && formB?.program_id !== p.id && <button className="tombol" onClick={() => setFormB({ program_id: p.id })}>Tambah bukti</button>}
             {formB?.program_id === p.id && (
               <form className="form" onSubmit={simpanB} style={{ display: 'grid', gap: 8, maxWidth: 640 }}>
                 <div className="grid grid-2">
@@ -206,7 +207,7 @@ export default function MasalahProgram({ izin, siklus }: { izin: string[]; siklu
         <form className="form kartu jarak" onSubmit={simpanP} style={{ display: 'grid', gap: 10, maxWidth: 720 }}>
           <h3 style={{ margin: 0 }}>{formP.id ? 'Ubah program' : 'Program peningkatan mutu baru'}</h3>
           <label>Untuk masalah
-            <select value={formP.masalah_id ?? ''} onChange={(e) => setFormP((x) => x && { ...x, masalah_id: e.target.value || null })}>
+            <select disabled={!hak.penuh} value={formP.masalah_id ?? ''} onChange={(e) => setFormP((x) => x && { ...x, masalah_id: e.target.value || null })}>
               <option value="">Tanpa masalah terkait</option>
               {masalah.map((m) => <option key={m.id} value={m.id}>P{m.prioritas}: {m.judul}</option>)}
             </select>
@@ -217,7 +218,7 @@ export default function MasalahProgram({ izin, siklus }: { izin: string[]; siklu
           <label>Indikator keberhasilan<input value={formP.indikator_keberhasilan ?? ''} onChange={(e) => setFormP((x) => x && { ...x, indikator_keberhasilan: e.target.value })} placeholder="Contoh: jurnal mengajar terisi 90% kelas ajar pada Mei 2027" /></label>
           <div className="grid grid-2">
             <label>Penanggung jawab (PTK)
-              <select value={formP.pj_ptk_id ?? ''} onChange={(e) => setFormP((x) => x && { ...x, pj_ptk_id: e.target.value || null })}>
+              <select disabled={!hak.penuh} value={formP.pj_ptk_id ?? ''} onChange={(e) => setFormP((x) => x && { ...x, pj_ptk_id: e.target.value || null })}>
                 <option value="">Isi nama manual</option>
                 {ptk.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
               </select>

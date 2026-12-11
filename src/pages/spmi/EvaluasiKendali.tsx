@@ -2,12 +2,12 @@
 // (keputusan korektif, preventif, atau pemeliharaan yang dibawa ke siklus berikut).
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { KEPUTUSAN, KETERCAPAIAN, STATUS_PROGRAM, kosong, type Evaluasi, type Masalah, type Program, type Siklus } from '../../lib/spmi'
+import { KEPUTUSAN, KETERCAPAIAN, STATUS_PROGRAM, hakSpmi, kosong, type Evaluasi, type Masalah, type Program, type Siklus } from '../../lib/spmi'
 
 const label = (daftar: readonly (readonly string[])[], k: string | null) => (k ? daftar.find((d) => d[0] === k)?.[1] ?? k : '-')
 
 export default function EvaluasiKendali({ izin, siklus }: { izin: string[]; siklus: Siklus }) {
-  const bolehTulis = izin.includes('catat') || izin.includes('kelola')
+  const bolehTulis = hakSpmi(izin).penuh
   const [program, setProgram] = useState<Program[]>([])
   const [masalah, setMasalah] = useState<Masalah[]>([])
   const [evaluasi, setEvaluasi] = useState<Evaluasi[]>([])

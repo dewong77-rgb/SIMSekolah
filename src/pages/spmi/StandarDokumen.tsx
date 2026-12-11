@@ -2,12 +2,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { panggil } from '../../lib/rpc'
-import { JENIS_DOKUMEN, angka, kosong, type DokumenSpmi, type Indikator, type Otomatis, type Standar } from '../../lib/spmi'
+import { JENIS_DOKUMEN, angka, hakSpmi, kosong, type DokumenSpmi, type Indikator, type Otomatis, type Standar } from '../../lib/spmi'
 const namaJenis = (k: string) => JENIS_DOKUMEN.find((j) => j[0] === k)?.[1] ?? k
 
 export default function StandarDokumen({ izin, bagian, otomatis }: { izin: string[]; bagian: 'standar' | 'dokumen'; otomatis: Otomatis[] }) {
-  const bolehTulis = izin.includes('catat') || izin.includes('kelola')
-  const bolehKelola = izin.includes('kelola')
+  const hak = hakSpmi(izin)
+  const bolehTulis = hak.penuh
+  const bolehKelola = hak.kelola
+  const [ptk, setPtk] = useState<{ id: string; nama: string }[]>([])
+  useEffect(() => { panggil<{ id: string; nama: string }[]>('ptk_pilihan').then((p) => setPtk(p ?? [])).catch(() => setPtk([])) }, [])
+  const namaPtk = (id: string | null) => (id ? ptk.find((p) => p.id === id)?.nama ?? null : null)
   const tab = bagian
   const [standar, setStandar] = useState<Standar[]>([])
   const [indikator, setIndikator] = useState<Indikator[]>([])
@@ -24,7 +28,7 @@ export default function StandarDokumen({ izin, bagian, otomatis }: { izin: strin
 
   const baca = useCallback(async () => {
     const [s, i, d] = await Promise.all([
-      supabase.from('spmi_standar').select('id,kode,nama,uraian,urutan,penanggung_jawab,aktif').order('urutan'),
+      supabase.from('spmi_standar').select('id,kode,nama,uraian,urutan,penanggung_jawab,aktif,pj_ptk_id').order('urutan'),
       supabase.from('spmi_indikator').select('id,standar_id,uraian,target,satuan,sumber_data,aktif,target_angka,arah,kode_otomatis').order('dibuat_pada'),
       supabase.from('spmi_dokumen').select('id,jenis,judul,nomor,tahun,tautan,catatan,diarsipkan').order('tahun', { ascending: false, nullsFirst: false }).order('judul'),
     ])
@@ -49,7 +53,7 @@ export default function StandarDokumen({ izin, bagian, otomatis }: { izin: strin
   async function simpanS(e: FormEvent) {
     e.preventDefault(); if (!formS) return; setGalat(''); setInfo('')
     if (!formS.kode?.trim() || !formS.nama?.trim()) return setGalat('Kode dan nama standar wajib diisi.')
-    const isi = { kode: formS.kode.trim().toUpperCase(), nama: formS.nama.trim(), uraian: kosong(formS.uraian), penanggung_jawab: kosong(formS.penanggung_jawab), urutan: Number(formS.urutan ?? 100) || 100, aktif: formS.aktif ?? true }
+    const isi = { kode: formS.kode.trim().toUpperCase(), nama: formS.nama.trim(), uraian: kosong(formS.uraian), penanggung_jawab: kosong(formS.penanggung_jawab), pj_ptk_id: formS.pj_ptk_id || null, urutan: Number(formS.urutan ?? 100) || 100, aktif: formS.aktif ?? true }
     setSibuk(true)
     const r = formS.id ? await supabase.from('spmi_standar').update(isi).eq('id', formS.id) : await supabase.from('spmi_standar').insert(isi)
     setSibuk(false)
@@ -122,7 +126,13 @@ export default function StandarDokumen({ izin, bagian, otomatis }: { izin: strin
                 <label>Urutan<input type="number" value={formS.urutan ?? 100} onChange={(e) => setFormS((x) => ({ ...x, urutan: Number(e.target.value) }))} /></label>
               </div>
               <label>Nama standar<input value={formS.nama ?? ''} onChange={(e) => setFormS((x) => ({ ...x, nama: e.target.value }))} /></label>
-              <label>Penanggung jawab<input value={formS.penanggung_jawab ?? ''} onChange={(e) => setFormS((x) => ({ ...x, penanggung_jawab: e.target.value }))} placeholder="Contoh: Waka Kurikulum" /></label>
+              <label>PTK penanggung jawab (mengisi indikator dan capaian standar ini)
+                <select value={formS.pj_ptk_id ?? ''} onChange={(e) => setFormS((x) => ({ ...x, pj_ptk_id: e.target.value || null }))}>
+                  <option value="">Belum ditentukan</option>
+                  {ptk.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
+                </select>
+              </label>
+              <label>Keterangan penanggung jawab<input value={formS.penanggung_jawab ?? ''} onChange={(e) => setFormS((x) => ({ ...x, penanggung_jawab: e.target.value }))} placeholder="Contoh: Waka Kurikulum" /></label>
               <label>Uraian<textarea rows={3} value={formS.uraian ?? ''} onChange={(e) => setFormS((x) => ({ ...x, uraian: e.target.value }))} /></label>
               <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={formS.aktif ?? true} onChange={(e) => setFormS((x) => ({ ...x, aktif: e.target.checked }))} /> Aktif</label>
               <div className="aksi">
@@ -177,7 +187,7 @@ export default function StandarDokumen({ izin, bagian, otomatis }: { izin: strin
                     <button className="tombol" onClick={() => setTerbuka(buka ? null : s.id)} aria-expanded={buka}>{buka ? 'Tutup' : 'Buka'}</button>
                     {bolehKelola && <button className="tombol" onClick={() => setFormS(s)}>Ubah</button>}
                   </div>
-                  {s.penanggung_jawab && <p className="catatan" style={{ margin: '6px 0 0' }}>Penanggung jawab: {s.penanggung_jawab}</p>}
+                  <p className="catatan" style={{ margin: '6px 0 0' }}>Penanggung jawab: {namaPtk(s.pj_ptk_id) ?? <span className="galat">belum ditentukan</span>}{s.penanggung_jawab ? ` (${s.penanggung_jawab})` : ''}{hak.ptk && s.pj_ptk_id === hak.ptk && <> · <b>tanggungan Anda</b></>}</p>
                   {buka && (
                     <div style={{ marginTop: 10 }}>
                       {s.uraian && <p>{s.uraian}</p>}
@@ -193,14 +203,14 @@ export default function StandarDokumen({ izin, bagian, otomatis }: { izin: strin
                                   <td>{x.target ? `${x.target}${x.satuan ? ' ' + x.satuan : ''}` : '-'}</td>
                                   <td>{x.target_angka ?? <span className="catatan">belum</span>}{x.arah === 'turun' ? ' (maks)' : ''}</td>
                                   <td>{x.sumber_data ?? '-'}{x.kode_otomatis && <><br /><span className="lencana" style={{ marginBottom: 0 }}>otomatis</span></>}</td>
-                                  <td>{bolehTulis && <button className="tombol" onClick={() => setFormI(x)}>Ubah</button>}</td>
+                                  <td>{hak.milik(s.pj_ptk_id) && <button className="tombol" onClick={() => setFormI(x)}>Ubah</button>}</td>
                                 </tr>
                               ))}
                             </tbody>
                           </table>
                         </div>
                       )}
-                      {bolehTulis && <button className="tombol" style={{ marginTop: 8 }} onClick={() => setFormI({ standar_id: s.id, aktif: true })}>Tambah indikator</button>}
+                      {hak.milik(s.pj_ptk_id) && <button className="tombol" style={{ marginTop: 8 }} onClick={() => setFormI({ standar_id: s.id, aktif: true })}>Tambah indikator</button>}
                     </div>
                   )}
                 </article>

@@ -2,24 +2,24 @@
 // tautan bukti, dan pengisian dari hitungan otomatis SIMSekolah.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { angka, kosong, statusCapaian, tautanSah, type Capaian, type Indikator, type Otomatis, type Siklus, type Standar } from '../../lib/spmi'
+import { angka, hakSpmi, kosong, statusCapaian, tautanSah, type Capaian, type Indikator, type Otomatis, type Siklus, type Standar } from '../../lib/spmi'
 
 type Form = { indikator: Indikator; nilai_awal: string; nilai_akhir: string; keterangan_awal: string; keterangan_akhir: string; bukti_tautan: string; catatan: string }
 
 export default function CapaianIndikator({ izin, siklus, otomatis }: { izin: string[]; siklus: Siklus; otomatis: Otomatis[] }) {
-  const bolehTulis = izin.includes('catat') || izin.includes('kelola')
+  const hak = hakSpmi(izin)
   const [standar, setStandar] = useState<Standar[]>([])
   const [indikator, setIndikator] = useState<Indikator[]>([])
   const [capaian, setCapaian] = useState<Capaian[]>([])
   const [form, setForm] = useState<Form | null>(null)
-  const [saring, setSaring] = useState<'semua' | 'belum' | 'kosong'>('semua')
+  const [saring, setSaring] = useState<'semua' | 'belum' | 'kosong' | 'saya'>('semua')
   const [galat, setGalat] = useState('')
   const [info, setInfo] = useState('')
   const [sibuk, setSibuk] = useState(false)
 
   const baca = useCallback(async () => {
     const [s, i, c] = await Promise.all([
-      supabase.from('spmi_standar').select('id,kode,nama,uraian,urutan,penanggung_jawab,aktif').eq('aktif', true).order('urutan'),
+      supabase.from('spmi_standar').select('id,kode,nama,uraian,urutan,penanggung_jawab,aktif,pj_ptk_id').eq('aktif', true).order('urutan'),
       supabase.from('spmi_indikator').select('id,standar_id,uraian,target,satuan,sumber_data,aktif,target_angka,arah,kode_otomatis').eq('aktif', true).order('dibuat_pada'),
       supabase.from('spmi_capaian').select('id,siklus_id,indikator_id,nilai_awal,nilai_akhir,keterangan_awal,keterangan_akhir,bukti_tautan,catatan').eq('siklus_id', siklus.id),
     ])
@@ -98,10 +98,11 @@ export default function CapaianIndikator({ izin, siklus, otomatis }: { izin: str
             <option value="semua">Semua indikator</option>
             <option value="belum">Belum tercapai</option>
             <option value="kosong">Belum dinilai</option>
+            {hak.ptk && <option value="saya">Tanggungan saya</option>}
           </select>
         </label>
-        {bolehTulis && <button className="tombol" disabled={sibuk} onClick={() => isiOtomatis('nilai_awal')}>Isi capaian awal dari data</button>}
-        {bolehTulis && <button className="tombol" disabled={sibuk} onClick={() => isiOtomatis('nilai_akhir')}>Isi capaian akhir dari data</button>}
+        {hak.penuh && <button className="tombol" disabled={sibuk} onClick={() => isiOtomatis('nilai_awal')}>Isi capaian awal dari data</button>}
+        {hak.penuh && <button className="tombol" disabled={sibuk} onClick={() => isiOtomatis('nilai_akhir')}>Isi capaian akhir dari data</button>}
       </div>
       <p className="catatan jarak">Capaian awal dipakai pada tahap memetakan. Capaian akhir dipakai pada tahap mengevaluasi. Status dinilai dari capaian akhir, atau capaian awal bila akhir belum ada.</p>
 
@@ -127,9 +128,9 @@ export default function CapaianIndikator({ izin, siklus, otomatis }: { izin: str
         </form>
       )}
 
-      {standar.map((s) => {
+      {standar.filter((s) => saring !== 'saya' || s.pj_ptk_id === hak.ptk).map((s) => {
         const ind = indikator.filter((x) => x.standar_id === s.id).filter((x) => {
-          if (saring === 'semua') return true
+          if (saring === 'semua' || saring === 'saya') return true
           const c = cap(x.id); const st = statusCapaian(c?.nilai_akhir ?? c?.nilai_awal ?? null, x.target_angka, x.arah)
           return saring === 'belum' ? st === 'belum' : st === null
         })
@@ -151,7 +152,7 @@ export default function CapaianIndikator({ izin, siklus, otomatis }: { izin: str
                         <td>{c?.nilai_akhir ?? (c?.keterangan_akhir ? '✎' : '-')}</td>
                         <td>{st === 'tercapai' ? <span className="catatan sukses">Tercapai</span> : st === 'belum' ? <span className="catatan galat">Belum</span> : <span className="catatan">-</span>}</td>
                         <td>{c?.bukti_tautan ? <a href={c.bukti_tautan} target="_blank" rel="noreferrer noopener">Buka</a> : '-'}</td>
-                        <td>{bolehTulis && <button className="tombol" onClick={() => buka(x)}>Isi</button>}</td>
+                        <td>{hak.milik(s.pj_ptk_id) && <button className="tombol" onClick={() => buka(x)}>Isi</button>}</td>
                       </tr>
                     )
                   })}

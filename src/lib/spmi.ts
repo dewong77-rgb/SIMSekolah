@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { panggil } from './rpc'
 
-export type IzinSpmi = 'kelola' | 'catat' | 'lihat'
+export type IzinSpmi = 'kelola' | 'koordinasi' | 'catat' | 'lihat'
 
 export function useIzinSpmi() {
   const [izin, setIzin] = useState<string[] | null>(null)
@@ -21,6 +21,7 @@ export const JENIS_DOKUMEN = [
 
 export type Standar = {
   id: string; kode: string; nama: string; uraian: string | null; urutan: number; penanggung_jawab: string | null; aktif: boolean
+  pj_ptk_id: string | null
 }
 export type Indikator = {
   id: string; standar_id: string; uraian: string; target: string | null; satuan: string | null; sumber_data: string | null; aktif: boolean
@@ -46,7 +47,20 @@ export const UNSUR_TIM = [
   ['pimpinan', 'Pimpinan sekolah'], ['pendidik', 'Pendidik'], ['tendik', 'Tenaga kependidikan'],
   ['komite', 'Komite sekolah'], ['orang_tua', 'Orang tua'], ['dudi', 'Dunia usaha dan industri'], ['lainnya', 'Lainnya'],
 ] as const
-export const PERAN_TIM = [['ketua', 'Ketua'], ['sekretaris', 'Sekretaris'], ['anggota', 'Anggota']] as const
+export const PERAN_TIM = [
+  ['penanggung_jawab', 'Penanggung jawab'], ['pengarah', 'Pengarah'], ['ketua', 'Ketua'], ['sekretaris', 'Sekretaris'],
+  ['koordinator_pengembang', 'Koordinator tim pengembang'], ['koordinator_monev', 'Koordinator tim monitoring dan evaluasi'], ['anggota', 'Anggota'],
+] as const
+export const KELOMPOK_TIM = [['pengembang', 'Tim pengembang'], ['monev', 'Tim audit internal (monev)'], ['dokumentasi', 'Tim dokumentasi']] as const
+
+/** Hak tulis pengguna: ketua (kelola), ketua atau koordinator (penuh), anggota (catat, terbatas pada tanggungannya). */
+export function hakSpmi(izin: string[]) {
+  const ptk = izin.find((x) => x.startsWith('ptk:'))?.slice(4) ?? null
+  const kelola = izin.includes('kelola')
+  const penuh = kelola || izin.includes('koordinasi')
+  const catat = penuh || izin.includes('catat')
+  return { kelola, penuh, catat, ptk, milik: (pj: string | null | undefined) => penuh || (catat && !!ptk && pj === ptk) }
+}
 
 export const STATUS_PROGRAM = [
   ['rencana', 'Rencana'], ['berjalan', 'Berjalan'], ['selesai', 'Selesai'], ['tertunda', 'Tertunda'], ['batal', 'Batal'],
@@ -69,7 +83,7 @@ export type Siklus = {
   id: string; tahun_ajaran: string; tahap: KodeTahap; mulai: string | null; selesai: string | null
   sk_nomor: string | null; sk_tautan: string | null; catatan: string | null
 }
-export type AnggotaTim = { id: string; siklus_id: string; ptk_id: string | null; nama: string; unsur: string; peran: string }
+export type AnggotaTim = { id: string; siklus_id: string; ptk_id: string | null; nama: string; unsur: string; peran: string; kelompok: string | null; jabatan_sekolah: string | null; urutan: number }
 export type Capaian = {
   id: string; siklus_id: string; indikator_id: string; nilai_awal: number | null; nilai_akhir: number | null
   keterangan_awal: string | null; keterangan_akhir: string | null; bukti_tautan: string | null; catatan: string | null

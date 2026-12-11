@@ -1,12 +1,42 @@
 // Paket F: dasbor Ketua SPMI. Tahap aktif, kesiapan per tahap, peringatan, dan laporan siklus yang bisa dicetak.
 import { useEffect, useState } from 'react'
-import { panggil } from '../../lib/rpc'
-import { TAHAP, namaTahap, type Otomatis, type Ringkasan, type Siklus } from '../../lib/spmi'
+import { panggil, tgl } from '../../lib/rpc'
+import { supabase } from '../../lib/supabase'
+import { PERAN_TIM, STATUS_PROGRAM, TAHAP, hakSpmi, namaTahap, type Otomatis, type Ringkasan, type Siklus } from '../../lib/spmi'
 import type { KodeTab } from './SpmiBeranda'
 
 const rupiah = (n: number) => n.toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
 
-export default function Dasbor({ siklus, otomatis, pindah }: { siklus: Siklus; otomatis: Otomatis[]; pindah: (t: KodeTab) => void }) {
+type TugasSaya = {
+  peran: string | null
+  standar: { id: string; kode: string; nama: string; indikator: number; kosong: number }[]
+  program: { id: string; nama: string; status: string; progres: number; selesai: string | null }[]
+}
+
+export default function Dasbor({ izin, siklus, otomatis, pindah }: { izin: string[]; siklus: Siklus; otomatis: Otomatis[]; pindah: (t: KodeTab) => void }) {
+  const hak = hakSpmi(izin)
+  const [saya, setSaya] = useState<TugasSaya | null>(null)
+  useEffect(() => {
+    if (!hak.ptk) return
+    void (async () => {
+      const [t, s, p, i, c] = await Promise.all([
+        supabase.from('spmi_tim').select('peran').eq('siklus_id', siklus.id).eq('ptk_id', hak.ptk!).limit(1),
+        supabase.from('spmi_standar').select('id,kode,nama').eq('pj_ptk_id', hak.ptk!).eq('aktif', true).order('urutan'),
+        supabase.from('spmi_program').select('id,nama,status,progres,selesai').eq('siklus_id', siklus.id).eq('pj_ptk_id', hak.ptk!).neq('status', 'batal'),
+        supabase.from('spmi_indikator').select('id,standar_id').eq('aktif', true),
+        supabase.from('spmi_capaian').select('indikator_id,nilai_awal,nilai_akhir,keterangan_awal').eq('siklus_id', siklus.id),
+      ])
+      const terisi = new Set((c.data ?? []).filter((x) => x.nilai_awal !== null || x.nilai_akhir !== null || x.keterangan_awal).map((x) => x.indikator_id))
+      setSaya({
+        peran: t.data?.[0]?.peran ?? null,
+        standar: (s.data ?? []).map((x) => {
+          const ind = (i.data ?? []).filter((k) => k.standar_id === x.id)
+          return { ...x, indikator: ind.length, kosong: ind.filter((k) => !terisi.has(k.id)).length }
+        }),
+        program: (p.data ?? []) as TugasSaya['program'],
+      })
+    })()
+  }, [hak.ptk, siklus.id])
   const [r, setR] = useState<Ringkasan | null>(null)
   const [galat, setGalat] = useState('')
   useEffect(() => {
@@ -62,6 +92,30 @@ export default function Dasbor({ siklus, otomatis, pindah }: { siklus: Siklus; o
           {TAHAP.map(([k, v]) => <span key={k} style={{ fontSize: '.75rem' }}>{v}</span>)}
         </div>
       </section>
+
+      {saya && (
+        <section className="kartu jarak">
+          <h3 style={{ marginTop: 0 }}>Tugas saya</h3>
+          <p className="catatan">Peran dalam tim: {saya.peran ? PERAN_TIM.find((x) => x[0] === saya.peran)?.[1] : 'tidak tercantum di SK siklus ini'}. {hak.penuh ? 'Anda dapat mengisi seluruh bagian SPMI.' : 'Anda mengisi standar dan program yang menjadi tanggungan Anda.'}</p>
+          {saya.standar.length === 0 && saya.program.length === 0 && <p className="catatan" style={{ marginTop: 6 }}>Belum ada standar atau program yang ditugaskan kepada Anda. Ketua SPMI menetapkannya di bagian Standar dan Masalah dan program.</p>}
+          {saya.standar.length > 0 && (
+            <>
+              <h4>Standar yang saya pegang</h4>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                {saya.standar.map((x) => <li key={x.id}><b>{x.kode}</b> {x.nama}: {x.kosong === 0 ? <span className="catatan sukses">semua capaian terisi</span> : <span className="catatan galat">{x.kosong} dari {x.indikator} indikator belum diisi</span>} <button className="tombol" style={{ padding: '2px 8px' }} onClick={() => pindah('capaian')}>Isi capaian</button></li>)}
+              </ul>
+            </>
+          )}
+          {saya.program.length > 0 && (
+            <>
+              <h4>Program yang saya pimpin</h4>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                {saya.program.map((x) => <li key={x.id}>{x.nama}: {STATUS_PROGRAM.find((k) => k[0] === x.status)?.[1]}, {x.progres}%, selesai {tgl(x.selesai)} <button className="tombol" style={{ padding: '2px 8px' }} onClick={() => pindah('program')}>Perbarui</button></li>)}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
 
       <div className="grid grid-3 jarak">
         {kartu.map(([j, v, ket, t]) => (

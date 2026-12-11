@@ -1,13 +1,13 @@
 // Paket C: isian Rapor Pendidikan per tahun, bahan utama tahap memetakan.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { SARAN_RAPOR, angka, kosong, type Rapor } from '../../lib/spmi'
+import { SARAN_RAPOR, angka, hakSpmi, kosong, type Rapor } from '../../lib/spmi'
 
 const KATEGORI = [['baik', 'Baik'], ['sedang', 'Sedang'], ['kurang', 'Kurang']] as const
 const warna = (k: string | null) => (k === 'kurang' ? 'catatan galat' : k === 'baik' ? 'catatan sukses' : 'catatan')
 
 export default function RaporPendidikan({ izin }: { izin: string[] }) {
-  const bolehTulis = izin.includes('catat') || izin.includes('kelola')
+  const bolehTulis = hakSpmi(izin).penuh
   const bolehKelola = izin.includes('kelola')
   const [data, setData] = useState<Rapor[]>([])
   const [tahun, setTahun] = useState<number>(new Date().getFullYear())
