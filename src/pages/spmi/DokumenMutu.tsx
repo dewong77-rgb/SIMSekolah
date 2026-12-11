@@ -151,6 +151,16 @@ export default function DokumenMutu({ izin, siklus }: { izin: string[]; siklus: 
     setInfo(s === 'final' ? `"${x.judul}" ditetapkan final.` : `"${x.judul}" dikembalikan ke draf.`); void baca()
   }
 
+  async function aturPublik(x: DokumenSpmi, publik: boolean) {
+    setGalat(''); setInfo('')
+    const r = await supabase.from('spmi_dokumen').update({ tampil_publik: publik }).eq('id', x.id)
+    if (r.error) return setGalat(r.error.message)
+    setInfo(publik
+      ? `"${x.judul}" tampil di halaman Mutu Sekolah (situs publik).${x.tautan ? '' : ' Isi kolom Tautan dengan tautan berbagi agar pengunjung dapat membukanya.'}`
+      : `"${x.judul}" ditarik dari situs publik.`)
+    void baca()
+  }
+
   async function simpanForm(e: FormEvent) {
     e.preventDefault(); if (!form) return; setGalat(''); setInfo('')
     if (!form.judul?.trim()) return setGalat('Judul dokumen wajib diisi.')
@@ -328,7 +338,7 @@ export default function DokumenMutu({ izin, siklus }: { izin: string[]; siklus: 
                     <br /><span className="catatan">{namaJenis(x.jenis)} · templat {namaTemplat(x.templat).toLowerCase()}{p ? ` · program: ${p.nama}` : ''}</span>
                   </td>
                   <td>{pjTeks(x) ?? <span className="catatan galat">belum</span>}{hak.ptk && pjDok(x) === hak.ptk && <><br /><span className="lencana" style={{ marginBottom: 0 }}>Anda</span></>}</td>
-                  <td><span className={LENCANA[x.status]}>{STATUS_DOKUMEN.find((s) => s[0] === x.status)?.[1]}</span></td>
+                  <td><span className={LENCANA[x.status]}>{STATUS_DOKUMEN.find((s) => s[0] === x.status)?.[1]}</span>{x.tampil_publik && <><br /><span className="lencana" style={{ marginBottom: 0 }}>Publik</span></>}</td>
                   <td>
                     {x.berkas_id && <button className="tombol" disabled={sibuk === x.id + 'd'} onClick={() => unduh(x)} title={x.berkas_nama ?? ''}>Unduh berkas</button>}
                     {x.tautan && <> <a href={x.tautan} target="_blank" rel="noreferrer noopener">Tautan</a></>}
@@ -341,6 +351,7 @@ export default function DokumenMutu({ izin, siklus }: { izin: string[]; siklus: 
                       {boleh && <button className="tombol" disabled={!!sibuk} onClick={() => pilihUnggah(x)}>{sibuk === x.id + 'u' ? `${persen ?? 0}%` : x.berkas_id ? 'Ganti berkas' : 'Unggah'}</button>}
                       {hak.penuh && x.status === 'draf' && <button className="tombol" onClick={() => ubahStatus(x, 'final')}>Tetapkan final</button>}
                       {hak.penuh && x.status === 'final' && <button className="tombol" onClick={() => ubahStatus(x, 'draf')}>Kembalikan ke draf</button>}
+                      {hak.penuh && x.status === 'final' && <button className="tombol" onClick={() => aturPublik(x, !x.tampil_publik)} title="Dokumen final yang diterbitkan tampil di halaman Mutu Sekolah pada situs publik">{x.tampil_publik ? 'Tarik dari publik' : 'Terbitkan ke publik'}</button>}
                       {hak.penuh && <button className="tombol" onClick={() => { setKetik(null); setForm(x) }}>Ubah</button>}
                     </div>
                   </td>

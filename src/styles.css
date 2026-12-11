@@ -1540,3 +1540,56 @@ a.bt-tag:hover, button.bt-tag:hover, .bt-tag.aktif { background: var(--warna-uta
 .spmi-tren { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .spmi-tren-butir { border: 1px solid var(--garis); border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; background: #fff; min-width: 0; }
 .tautan-polos { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* Mutu sekolah (beranda dan /mutu) */
+.mutu-menu .kartu { display: flex; flex-direction: column; gap: 6px; }
+.mutu-menu .kartu h3 { margin: 0; }
+.mutu-menu .kartu .lencana { align-self: flex-start; margin: 0; }
+.mutu-menu .kartu .judul-tautan { margin-top: auto; align-self: flex-start; }
+.mutu-menu .segera { color: var(--teks-lembut); cursor: not-allowed; }
+.mutu-menu .segera h3 { color: var(--teks-lembut); }
+.mutu-menu-ikon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--latar-lembut); color: var(--warna-utama); }
+.jarak-besar { margin-top: 32px; }
+.mutu-siklus h2 { margin: 4px 0 6px; }
+.mutu-tahap { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.mutu-tahap li { position: relative; padding: 12px 10px; border: 1px solid var(--garis); border-radius: var(--radius); background: #fff; display: flex; flex-direction: column; gap: 4px; }
+.mutu-tahap li b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--latar-lembut); color: var(--warna-utama); font-size: .85rem; }
+.mutu-tahap li span { font-weight: 600; color: var(--warna-utama); }
+.mutu-tahap li small { color: var(--teks-lembut); font-size: .78rem; line-height: 1.4; }
+.mutu-tahap li em { font-style: normal; font-size: .72rem; font-weight: 700; color: #7a5200; }
+.mutu-tahap li.lewat b { background: var(--warna-utama); color: #fff; }
+.mutu-tahap li.kini { border: 2px solid var(--warna-aksen); background: #fffaf0; }
+.mutu-tahap li.kini b { background: var(--warna-aksen); color: #fff; }
+.mutu-tujuan { margin: 8px 0 0; padding-left: 1.2rem; }
+.mutu-tujuan li { margin-bottom: 4px; }
+.mutu-saring { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.mutu-saring input, .mutu-saring select { font: inherit; padding: 8px 10px; border: 1px solid var(--garis); border-radius: 8px; background: #fff; }
+.mutu-saring input { flex: 1 1 220px; }
+.mutu-halaman { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; }
+.mutu-halaman .tombol:disabled { opacity: .4; cursor: default; }
+.mutu-status { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--latar-lembut); color: var(--teks-lembut); white-space: nowrap; }
+.mutu-status-berjalan { background: #fdf1d8; color: #7a5200; }
+.mutu-status-selesai { background: #e3f4e8; color: #1d6b34; }
+.mutu-status-tertunda { background: #fbe9e9; color: #8a1f1f; }
+.mutu-rapor { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.mutu-rapor-kepala { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.mutu-rapor-kepala h3 { margin: 0; font-size: 1rem; }
+.mutu-arah { font-size: .78rem; font-weight: 700; white-space: nowrap; color: var(--teks-lembut); }
+.mutu-arah.naik { color: #1d6b34; }
+.mutu-arah.turun { color: #8a1f1f; }
+.mutu-rapor-tahun { display: grid; gap: 6px; }
+.mutu-batang-baris { display: grid; grid-template-columns: 3rem 1fr; align-items: center; gap: 8px; font-size: .85rem; }
+.mutu-batang { display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 2px; }
+.mutu-batang i, .mutu-legenda i { display: inline-block; }
+.mutu-batang i.baik, .mutu-legenda i.baik { background: #2f8a4e; }
+.mutu-batang i.sedang, .mutu-legenda i.sedang { background: #e8a020; }
+.mutu-batang i.kurang, .mutu-legenda i.kurang { background: #c0504d; }
+.mutu-legenda span { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; font-weight: 600; }
+.mutu-legenda i { width: 12px; height: 12px; border-radius: 3px; }
+.mutu-dokumen { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.mutu-dokumen li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mutu-dokumen li small { display: block; }
+.mutu-masukan { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--latar-lembut); }
+.mutu-masukan h3 { margin: 0 0 4px; }
+@media (max-width: 900px) { .mutu-tahap { grid-template-columns: repeat(3, 1fr); } .mutu-rapor { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .mutu-tahap { grid-template-columns: repeat(2, 1fr); } }

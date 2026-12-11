@@ -20,6 +20,7 @@ const TTL: Record<string, number> = {
   kalender_publik: 120,
   berita_publik: 60,
   statistik_kunjungan: 120,
+  spmi_publik: 300,
 }
 
 const URL_SUPABASE = process.env.VITE_SUPABASE_URL ?? 'https://myjdtybkfgscerdhyemb.supabase.co'

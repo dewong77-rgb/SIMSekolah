@@ -12,6 +12,7 @@ import {
 import Masuk from './pages/Masuk'
 import Portal from './pages/Portal'
 const Privasi = lazy(() => import('./pages/Privasi'))
+const MutuPublik = lazy(() => import('./pages/MutuPublik'))
 const SambunganDrive = lazy(() => import('./pages/SambunganDrive'))
 const Unggah = lazy(() => import('./pages/Unggah'))
 const Akun = lazy(() => import('./pages/Akun'))
@@ -149,6 +150,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="berita" element={<Suspense fallback={<Memuat />}><BeritaDaftar /></Suspense>} />
           <Route path="berita/:slug" element={<Suspense fallback={<Memuat />}><BeritaBaca /></Suspense>} />
           <Route path="alumni/tracer" element={<Suspense fallback={<Memuat />}><TracerAlumni /></Suspense>} />
+          <Route path="mutu" element={<Suspense fallback={<Memuat />}><MutuPublik /></Suspense>} />
           <Route path="kontak" element={<Kontak />} />
           <Route path="buku-tamu" element={<Suspense fallback={<Memuat />}><BukuTamu /></Suspense>} />
           <Route path="masuk" element={<Masuk />} />
