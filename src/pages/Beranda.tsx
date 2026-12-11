@@ -76,30 +76,6 @@ export default function Beranda() {
       </section>
 
       <section className="wadah bagian">
-        <Judul label="Mutu sekolah" judul="Transparansi dan peningkatan mutu" />
-        <div className="grid grid-3 mutu-menu">
-          <Link to="/mutu" className="kartu tautan">
-            <span className="mutu-menu-ikon"><Ikon nama="perisai" ukuran={22} /></span>
-            <h3>Penjaminan Mutu (SPMI)</h3>
-            <p className="catatan">Standar mutu, program peningkatan, dan kemajuan siklus tahun ini.</p>
-            <span className="judul-tautan">Lihat <Ikon nama="panah" ukuran={16} /></span>
-          </Link>
-          <div className="kartu segera" aria-disabled="true">
-            <span className="mutu-menu-ikon"><Ikon nama="grafik" ukuran={22} /></span>
-            <span className="lencana">Segera</span>
-            <h3>Digitalisasi Sekolah</h3>
-            <p className="catatan">Pemanfaatan teknologi dalam pembelajaran dan layanan sekolah.</p>
-          </div>
-          <div className="kartu segera" aria-disabled="true">
-            <span className="mutu-menu-ikon"><Ikon nama="buku" ukuran={22} /></span>
-            <span className="lencana">Segera</span>
-            <h3>Literasi dan Numerasi</h3>
-            <p className="catatan">Program penguatan kemampuan membaca dan bernalar dengan angka.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="wadah bagian">
         <Judul label="Kabar sekolah" judul="Berita terbaru" tautan="Semua berita" ke="/berita" />
         {hasilBerita && hasilBerita.baris.length === 0 && <p className="kartu kosong-berita">Belum ada berita yang diterbitkan.</p>}
         <div className="grid grid-3">

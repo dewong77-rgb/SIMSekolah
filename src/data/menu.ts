@@ -2,7 +2,7 @@ export type ItemMenu = {
   label: string
   to?: string
   /** `luar`: tautan ke aplikasi di luar SIMS, dibuka di tab baru. */
-  anak?: { label: string; to: string; luar?: boolean }[]
+  anak?: { label: string; to: string; luar?: boolean; segera?: boolean }[]
 }
 
 // Hanya fitur yang sudah berjalan dengan data sungguhan. Halaman contoh (PPDB) tidak ditautkan.
@@ -32,6 +32,14 @@ export const menuUtama: ItemMenu[] = [
       { label: 'Asesmen Digital (CBT)', to: '/asesmen' },
       { label: 'LMS', to: '/lms' },
       { label: 'Perpustakaan', to: '/perpustakaan' },
+    ],
+  },
+  {
+    label: 'Mutu Sekolah',
+    anak: [
+      { label: 'Penjaminan Mutu (SPMI)', to: '/mutu' },
+      { label: 'Digitalisasi Sekolah', to: '/mutu/digitalisasi', segera: true },
+      { label: 'Literasi dan Numerasi', to: '/mutu/litnum', segera: true },
     ],
   },
   {
