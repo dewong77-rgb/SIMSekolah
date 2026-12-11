@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import Halaman from '../components/Halaman'
 import Pager from '../components/Pager'
 import { panggil, tgl } from '../lib/rpc'
-import { jam, kategoriTamu, tujuanTamu, type Kunjungan } from '../lib/tamu'
+import { AmbilFoto, KolomBertemu } from '../components/TamuIsian'
+import { useAuth } from '../auth/AuthContext'
+import { bersihkanFotoLama, cocokPtk, jam, kategoriTamu, tujuanTamu, unggahFotoTamu, urlFotoTamu, type HasilSimpan, type Kunjungan, type PtkTujuan } from '../lib/tamu'
 
 type Ringkasan = { boleh_catat: boolean; boleh_baca: boolean; boleh_kode: boolean; di_sekolah: number; kode_gerbang: string | null }
 type Daftar = { total: number; baris: Kunjungan[]; dari: string; sampai: string }
 type Hitung = { kunci: string; n: number }
-type Rekap = { kunjungan: number; orang: number; per_kategori: Hitung[]; per_tujuan: Hitung[]; per_asal: Hitung[]; per_hari: Hitung[] }
+type Rekap = { kunjungan: number; orang: number; tak_pulang: number; per_kategori: Hitung[]; per_tujuan: Hitung[]; per_asal: Hitung[]; per_hari: Hitung[] }
 
 const hariIni = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 const geser = (hari: number) => new Date(Date.now() + 7 * 3600e3 - hari * 86400e3).toISOString().slice(0, 10)
@@ -22,6 +24,7 @@ export default function BukuTamuPortal() {
   const [galat, setGalat] = useState('')
   const muatRing = useCallback(() => { panggil<Ringkasan>('tamu_ringkasan').then(setRing).catch((e: Error) => setGalat(e.message)) }, [])
   useEffect(() => { muatRing() }, [muatRing])
+  useEffect(() => { if (ring?.boleh_baca) void bersihkanFotoLama().catch(() => undefined) }, [ring?.boleh_baca])
 
   if (!ring) return <Halaman judul="Buku tamu">{galat ? <p className="catatan galat" role="alert">{galat}</p> : <p className="catatan">Memuat...</p>}</Halaman>
   if (!ring.boleh_catat && !ring.boleh_baca) {
@@ -57,6 +60,9 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
   const [cari, setCari] = useState('')
   const [hal, setHal] = useState(1)
   const [ukuran, setUkuran] = useState(20)
+  const [ptk, setPtk] = useState<PtkTujuan[]>([])
+  const [foto, setFoto] = useState<Blob | null>(null)
+  useEffect(() => { if (boleh) panggil<PtkTujuan[]>('tamu_tujuan').then(setPtk).catch(() => setPtk([])) }, [boleh])
 
   const muat = useCallback(async () => {
     try {
@@ -69,11 +75,12 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
     e.preventDefault()
     setSibuk(true); setGalat('')
     try {
-      await panggil('tamu_catat', {
+      const r = await panggil<HasilSimpan>('tamu_catat', {
         p_nama: v.nama, p_asal: v.asal, p_kategori: v.kategori, p_tujuan: v.tujuan, p_keperluan: v.keperluan || null,
-        p_bertemu: v.bertemu || null, p_jumlah: v.jumlah, p_telepon: v.telepon || null,
+        p_bertemu: v.bertemu || null, p_jumlah: v.jumlah, p_telepon: v.telepon || null, p_bertemu_ptk: cocokPtk(v.bertemu, ptk)?.id ?? null,
       })
-      setV(kosong); setForm(false); await muat(); berubah()
+      if (foto) { try { await unggahFotoTamu(r.npsn, r.id, foto) } catch (er) { setGalat(`Kunjungan tersimpan, foto gagal diunggah: ${(er as Error).message}`) } }
+      setV(kosong); setFoto(null); setForm(false); await muat(); berubah()
     } catch (er) { setGalat((er as Error).message) }
     setSibuk(false)
   }
@@ -102,11 +109,12 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
             <label>Tujuan<select value={v.tujuan} onChange={(e) => setV({ ...v, tujuan: e.target.value })}>{Object.entries(tujuanTamu).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
           </div>
           <div className="grid grid-3">
-            <label>Bertemu dengan<input value={v.bertemu} onChange={(e) => setV({ ...v, bertemu: e.target.value })} maxLength={150} /></label>
+            <KolomBertemu label="Bertemu dengan" nilai={v.bertemu} ubah={(x) => setV({ ...v, bertemu: x })} daftar={ptk} />
             <label>Jumlah orang<input type="number" min={1} max={200} value={v.jumlah} onChange={(e) => setV({ ...v, jumlah: Math.max(1, Number(e.target.value) || 1) })} /></label>
             <label>Nomor HP (opsional)<input type="tel" value={v.telepon} onChange={(e) => setV({ ...v, telepon: e.target.value })} maxLength={20} /></label>
           </div>
           <label>Keperluan (opsional)<input value={v.keperluan} onChange={(e) => setV({ ...v, keperluan: e.target.value })} maxLength={500} /></label>
+          <div><span style={{ display: 'block', marginBottom: 6 }}>Foto tamu (opsional)</span><AmbilFoto foto={foto} ubah={setFoto} /></div>
           <div className="aksi"><button className="tombol tombol-isi" disabled={sibuk}>{sibuk ? 'Menyimpan...' : 'Simpan'}</button></div>
         </form>
       )}
@@ -117,6 +125,12 @@ function HariIni({ boleh, berubah }: { boleh: boolean; berubah: () => void }) {
 }
 
 function Tabel({ baris, aksi }: { baris: Kunjungan[] | null; aksi?: (id: string) => void }) {
+  const { profil } = useAuth()
+  const [foto, setFoto] = useState<{ id: string; url: string } | null>(null)
+  async function lihat(id: string) {
+    if (!profil) return
+    try { setFoto({ id, url: await urlFotoTamu(profil.npsn, id) }) } catch { setFoto(null) }
+  }
   return (
     <div className="tabel-bungkus jarak">
       <table>
@@ -126,12 +140,16 @@ function Tabel({ baris, aksi }: { baris: Kunjungan[] | null; aksi?: (id: string)
           {baris && baris.length === 0 && <tr><td colSpan={5}>Belum ada tamu.</td></tr>}
           {(baris ?? []).map((t) => (
             <tr key={t.id}>
-              <td>{jam(t.jam_datang)}<br /><small>{tgl(t.tanggal)}</small></td>
+              <td>{jam(t.jam_datang)}<br /><small>{tgl(t.tanggal)}</small>
+                {t.ada_foto && <><br />{foto?.id === t.id
+                  ? <a href={foto.url} target="_blank" rel="noreferrer"><img src={foto.url} alt={`Foto ${t.nama}`} width={72} height={72} style={{ objectFit: 'cover', borderRadius: 6 }} /></a>
+                  : <button className="tombol" style={{ padding: '2px 8px' }} onClick={() => void lihat(t.id)}>Lihat foto</button>}</>}
+              </td>
               <td><strong>{t.nama}</strong>{t.jumlah > 1 ? ` (${t.jumlah} orang)` : ''}<br /><small>{t.asal}, {kategoriTamu[t.kategori]}</small>{t.telepon && <><br /><small>{t.telepon}</small></>}</td>
               <td>{tujuanTamu[t.tujuan]}{t.keperluan && <><br /><small>{t.keperluan}</small></>}</td>
-              <td>{t.bertemu ?? '-'}<br /><small>{t.sumber === 'mandiri' ? 'Isi mandiri' : `Dicatat ${t.dicatat_nama ?? 'petugas'}`}</small></td>
+              <td>{t.bertemu ?? '-'}{t.ditemui_pada && <><br /><small>Ditemui {jam(t.ditemui_pada)}</small></>}<br /><small>{t.sumber === 'mandiri' ? 'Isi mandiri' : `Dicatat ${t.dicatat_nama ?? 'petugas'}`}</small></td>
               <td>
-                {t.jam_pulang ? `Pulang ${jam(t.jam_pulang)}` : aksi ? <button className="tombol" onClick={() => aksi(t.id)}>Catat pulang</button> : 'Di sekolah'}
+                {t.jam_pulang ? `Pulang ${jam(t.jam_pulang)}` : t.tak_pulang ? <span title="Hari kunjungan sudah lewat tanpa catatan pulang">Tidak tercatat pulang</span> : aksi ? <button className="tombol" onClick={() => aksi(t.id)}>Catat pulang</button> : 'Di sekolah'}
               </td>
             </tr>
           ))}
@@ -145,6 +163,7 @@ function Riwayat() {
   const [dari, setDari] = useState(geser(30))
   const [sampai, setSampai] = useState(hariIni())
   const [cari, setCari] = useState('')
+  const [status, setStatus] = useState('')
   const [hal, setHal] = useState(1)
   const [ukuran, setUkuran] = useState(20)
   const [d, setD] = useState<Daftar | null>(null)
@@ -153,23 +172,23 @@ function Riwayat() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      panggil<Daftar>('tamu_daftar', { p_dari: dari, p_sampai: sampai, p_cari: cari || null, p_hal: hal, p_ukuran: ukuran === 0 ? 1000 : ukuran })
+      panggil<Daftar>('tamu_daftar', { p_dari: dari, p_sampai: sampai, p_cari: cari || null, p_status: status || null, p_hal: hal, p_ukuran: ukuran === 0 ? 1000 : ukuran })
         .then((r) => { setD(r); setGalat('') }).catch((e: Error) => setGalat(e.message))
     }, 250)
     return () => clearTimeout(t)
-  }, [dari, sampai, cari, hal, ukuran])
+  }, [dari, sampai, cari, status, hal, ukuran])
 
   async function unduh() {
     setSibuk(true)
     try {
-      const r = await panggil<Daftar>('tamu_daftar', { p_dari: dari, p_sampai: sampai, p_cari: cari || null, p_hal: 1, p_ukuran: 1000 })
+      const r = await panggil<Daftar>('tamu_daftar', { p_dari: dari, p_sampai: sampai, p_cari: cari || null, p_status: status || null, p_hal: 1, p_ukuran: 1000 })
       const { default: ExcelJS } = await import('exceljs')
       const wb = new ExcelJS.Workbook()
       const ws = wb.addWorksheet('Buku tamu')
       const kepala = ['Tanggal', 'Jam datang', 'Jam pulang', 'Nama', 'Jumlah', 'Asal', 'Kategori', 'Tujuan', 'Bertemu', 'Keperluan', 'Telepon', 'Sumber']
       ws.addRow(kepala)
       for (const t of r.baris) {
-        ws.addRow([t.tanggal, jam(t.jam_datang), t.jam_pulang ? jam(t.jam_pulang) : '', t.nama, t.jumlah, t.asal, kategoriTamu[t.kategori], tujuanTamu[t.tujuan],
+        ws.addRow([t.tanggal, jam(t.jam_datang), t.jam_pulang ? jam(t.jam_pulang) : t.tak_pulang ? 'Tidak tercatat' : '', t.nama, t.jumlah, t.asal, kategoriTamu[t.kategori], tujuanTamu[t.tujuan],
           t.bertemu ?? '', t.keperluan ?? '', t.telepon ?? '', t.sumber === 'mandiri' ? 'Mandiri' : 'Petugas'])
       }
       const garis = { style: 'thin' as const, color: { argb: 'FFCCCCCC' } }
@@ -201,6 +220,9 @@ function Riwayat() {
         <label className="catatan">Dari<br /><input type="date" value={dari} onChange={(e) => { setDari(e.target.value); setHal(1) }} /></label>
         <label className="catatan">Sampai<br /><input type="date" value={sampai} onChange={(e) => { setSampai(e.target.value); setHal(1) }} /></label>
         <input type="search" placeholder="Cari nama, asal, atau yang dituju" value={cari} onChange={(e) => { setCari(e.target.value); setHal(1) }} style={{ minWidth: 240 }} aria-label="Cari" />
+        <select value={status} onChange={(e) => { setStatus(e.target.value); setHal(1) }} aria-label="Status">
+          <option value="">Semua status</option><option value="pulang">Sudah pulang</option><option value="tak_pulang">Tidak tercatat pulang</option>
+        </select>
         <button className="tombol" onClick={unduh} disabled={sibuk || !d || d.total === 0}>{sibuk ? 'Menyiapkan...' : 'Unduh Excel'}</button>
       </div>
       <Tabel baris={d?.baris ?? null} />
@@ -244,7 +266,8 @@ function RekapTamu() {
       {r && (
         <>
           <p className="jarak"><strong>{r.kunjungan.toLocaleString('id-ID')}</strong> kunjungan, <strong>{Number(r.orang).toLocaleString('id-ID')}</strong> orang, rata-rata{' '}
-            <strong>{r.per_hari.length ? (r.kunjungan / r.per_hari.length).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : 0}</strong> kunjungan per hari ada tamu.</p>
+            <strong>{r.per_hari.length ? (r.kunjungan / r.per_hari.length).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : 0}</strong> kunjungan per hari ada tamu.
+            {r.tak_pulang > 0 && <> <strong>{r.tak_pulang.toLocaleString('id-ID')}</strong> kunjungan tidak tercatat pulang.</>}</p>
           <div className="grid grid-2">
             <Batang judul="Tamu dari mana" data={r.per_asal} />
             <Batang judul="Kategori tamu" data={r.per_kategori} nama={kategoriTamu} />
